@@ -1,0 +1,98 @@
+{
+ "exposure": {
+  "trials": 2000,
+  "lease": 60,
+  "clock_error": 5,
+  "bound": 70,
+  "max": 69.99,
+  "median": 59.86,
+  "violations": 0
+ },
+ "hidden": {
+  "powers only": {
+   "hidden_working": "40/40",
+   "disclosed_working": "160/160"
+  },
+  "restart everything": {
+   "hidden_working": "0/40",
+   "disclosed_working": "0/160"
+  },
+  "manifest": {
+   "hidden_working": "0/40",
+   "disclosed_working": "160/160"
+  }
+ },
+ "speed": [
+  {
+   "helpers_deep": 0,
+   "manifest": 0,
+   "ms_median": 0.25,
+   "bytes": 563
+  },
+  {
+   "helpers_deep": 1,
+   "manifest": 0,
+   "ms_median": 0.38,
+   "bytes": 965
+  },
+  {
+   "helpers_deep": 1,
+   "manifest": 1000,
+   "ms_median": 0.4,
+   "bytes": 1775
+  },
+  {
+   "helpers_deep": 2,
+   "manifest": 0,
+   "ms_median": 0.51,
+   "bytes": 1371
+  },
+  {
+   "helpers_deep": 2,
+   "manifest": 1000,
+   "ms_median": 0.55,
+   "bytes": 2927
+  },
+  {
+   "helpers_deep": 4,
+   "manifest": 0,
+   "ms_median": 0.77,
+   "bytes": 2183
+  },
+  {
+   "helpers_deep": 4,
+   "manifest": 1000,
+   "ms_median": 0.82,
+   "bytes": 5231
+  },
+  {
+   "helpers_deep": 8,
+   "manifest": 0,
+   "ms_median": 1.27,
+   "bytes": 3807
+  },
+  {
+   "helpers_deep": 8,
+   "manifest": 1000,
+   "ms_median": 1.4,
+   "bytes": 9839
+  }
+ ],
+ "sale": [
+  {
+   "agents": 100,
+   "microseconds": 3.6,
+   "still_powered": 0
+  },
+  {
+   "agents": 1000,
+   "microseconds": 2.6,
+   "still_powered": 0
+  },
+  {
+   "agents": 10000,
+   "microseconds": 1.8,
+   "still_powered": 0
+  }
+ ]
+}
