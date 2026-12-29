@@ -1,0 +1,66 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Who still has the keys?</title>
+<meta name="claude:search" content="Interactive explainer about AI agents changing owners. The reader plays Sam, the new owner, chooses which powers to accept, and sees on a metro-style map which helper agents can still act, including hidden ones.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111,#f3f4f6);--soft:light-dark(#eef1f5,#1b2029);--line:light-dark(#cdd3dc,#3a4250);--red:light-dark(#d81e18,#ff5a52);--blue:light-dark(#0a5cff,#5b93ff);--green:light-dark(#007a44,#2fc27d);--mute:light-dark(#4b5563,#b3bac5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1080px;margin:auto;padding:24px 16px 48px}h1{font-size:clamp(32px,6vw,50px);line-height:1.05;font-weight:800;margin:0 0 10px}h2{font-size:20px;margin:0 0 8px}p{margin:0 0 14px;max-width:66ch}
+button,input,select{font:inherit;color:inherit}button:focus-visible,input:focus-visible,select:focus-visible,g:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main>
+<h1>Who still has the keys?</h1>
+<p>Maya built an AI agent that pays suppliers. It hands work to 11 helper agents. Maya leaves, and you are Sam, the new owner. You were told about 7 of the helpers.</p>
+<style>.seg{display:flex;flex-wrap:wrap;gap:8px;border:0;padding:0;margin:0 0 14px}.seg legend{font-weight:600;margin-bottom:6px;padding:0}.seg button{flex:1 1 120px;min-height:46px;border:2px solid var(--ink);background:none;border-radius:8px;font-weight:600;cursor:pointer;padding:6px 10px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}.seg button:disabled{opacity:.4;cursor:default}
+.two{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}@media(min-width:820px){.two{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+svg{display:block;width:100%;height:auto}svg text{font:600 12.5px Figtree,system-ui,sans-serif;fill:var(--ink);text-anchor:middle}svg g{cursor:pointer}.say{font-size:20px;font-weight:600;line-height:1.35;min-height:81px;margin-bottom:4px}.why{background:var(--soft);padding:14px 16px;border-radius:8px;min-height:100px}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:12px}.row label{display:flex;gap:8px;align-items:center;min-height:44px}.row input[type=checkbox]{width:22px;height:22px}.row input[type=number],.row select{min-height:44px;font-size:16px;border:2px solid var(--ink);border-radius:8px;background:var(--bg);padding:4px 10px}.row input[type=number]{width:120px}.off{opacity:.45}</style>
+<fieldset class="seg" id="stage"><legend>What has happened</legend></fieldset>
+<fieldset class="seg" id="mode"><legend>How the company handles it</legend></fieldset>
+<div class="two"><div>
+<p class="say" id="say" aria-live="polite"></p>
+<svg id="map" viewBox="0 8 360 334" role="group" aria-label="Map of the main agent and its helpers"></svg>
+</div><div>
+<h2>What an agent tries to do</h2>
+<div class="row"><select id="act" aria-label="Action"><option value="pay">Pay a supplier</option><option value="read">Read an invoice</option></select><label id="amtl">$ <input type="number" id="amt" min="1" max="100000" value="500" aria-label="Amount in dollars"></label></div>
+<div id="sam"><h2>What you, Sam, agree to</h2>
+<div class="row"><label><input type="checkbox" id="okread" checked> Read invoices</label><label><input type="checkbox" id="okpay" checked> Pay suppliers, up to</label><label>$ <input type="number" id="lim" min="0" max="50000" value="1000" aria-label="Payment limit in dollars"></label></div></div>
+<h2 id="who">Tap an agent to see why</h2><div class="why" id="why"></div>
+</div></div>
+<p style="margin-top:22px;color:var(--mute);font-size:14px">The people, agents, and amounts are invented. This page follows the protocol's access rules but does not use real signatures, clocks, or expiry; those are in protocol.py. A hidden agent could still ask an approved one to act for it.</p>
+</main><script>{
+const $=i=>document.getElementById(i),cash=n=>'$'+Number(n).toLocaleString('en-US');
+// id, name, parent, x, y, pay limit set by the parent, told to Sam?
+const A=[['root','Main agent',null,180,36,50000,1],['inv','Invoices','root',45,150,900,1],['bank','Banking','root',135,150,50000,1],['rep','Reports','root',225,150,0,1],['mail','Email','root',315,150,0,1],
+['scan','Scan','inv',25,266,0,1],['match','Match','inv',76,296,900,1],['wire','Wire','bank',127,266,50000,0],['fx','Currency','bank',178,296,20000,0],['chart','Charts','rep',229,266,0,1],['reply','Reply','mail',280,296,0,0],['sort','Sort','mail',331,266,0,0]]
+.map(([id,n,p,x,y,cap,told])=>({id,n,p,x,y,cap,told}));const by=Object.fromEntries(A.map(a=>[a.id,a]));
+const ST=['Maya owns it','Maya leaves','Sam decides'],MO=['Just change the name','Shut everything down','Accepted Accountability'];
+let s={stage:1,mode:0,pick:'wire',act:'pay',amt:500,okread:true,okpay:true,lim:1000};
+const path=a=>a.p?[...path(by[a.p]),a]:[a];
+function check(a,s){const old=s.stage>0,ps=path(a),need=s.act=='pay'?+s.amt:0;
+ if(old&&s.mode){ if(s.stage==1)return[0,'The owner changed and nobody has accepted anything yet, so every power has stopped.'];
+  const h=ps.slice(1); if(s.mode==1&&h.length)return[0,'Everything was shut down. This helper works again only after someone sets it up from the beginning.'];
+  const bad=h.find(b=>!b.told); if(bad)return[0,(bad==a?'Sam was never shown this helper':'It got its access through '+bad.n+', which Sam was never shown')+', so its old key is refused.'];
+  if(s.act=='read'?!s.okread:!s.okpay)return[0,'Sam did not agree to this power.'];
+  if(s.act=='pay'&&need>+s.lim)return[0,`Sam agreed to payments up to ${cash(s.lim)}. This one is ${cash(need)}.`]}
+ if(s.act=='pay'){const m=ps.reduce((m,b)=>b.cap<m.cap?b:m); if(need>m.cap)return[0,m.cap?`The limit on this path is ${cash(m.cap)}, set for ${m.n}.`:`${m.n} was never allowed to make payments, even under Maya.`]}
+ return[1,!old?'Maya is responsible and gave it this access.':s.mode?(s.act=='pay'?`Sam agreed to payments up to ${cash(s.lim)}`:'Sam agreed to reading invoices')+(a.p?', and he was shown this helper.':'.'):a.told?'Its old key still works. Sam is responsible, but never agreed to this.':'Its old key still works. Sam is responsible, and does not know this helper exists.']}
+function draw(){
+ $('stage').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i==s.stage));
+ $('mode').querySelectorAll('button').forEach((b,i)=>{b.setAttribute('aria-pressed',s.stage>0&&i==s.mode);b.disabled=!s.stage});
+ $('amtl').hidden=s.act!='pay';$('amtl').style.display=s.act=='pay'?'':'none';$('sam').className=s.stage==2&&s.mode?'':'off';
+ const R=Object.fromEntries(A.map(a=>[a.id,check(a,s)])),on=A.filter(a=>R[a.id][0]),hid=on.filter(a=>!a.told).length,what=s.act=='pay'?'pay '+cash(s.amt):'read invoices';
+ $('say').textContent=`${on.length} of 12 agents can ${what}.`+(s.stage?hid?` Sam does not know about ${hid} of them.`:on.length?' Sam agreed to all of it.':' Nothing can act without a new decision.':'');
+ if(s.stage&&!s.mode&&on.length&&!hid)$('say').textContent=`${on.length} of 12 agents can ${what}. Sam agreed to none of it.`;
+ $('map').innerHTML=A.filter(a=>a.p).map(a=>{const p=by[a.p],y0=p.y+(p.p?36:41),y=(y0+a.y-15)/2;return`<path d="M${p.x} ${y0}V${y-Math.min(12,Math.abs(a.x-p.x)/2)}L${a.x} ${y+Math.min(12,Math.abs(a.x-p.x)/2)}V${a.y}" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke="${R[a.id][0]?a.told||!s.stage?'var(--green)':'var(--red)':'var(--line)'}"/>`}).join('')+
+ A.map(a=>{const ok=R[a.id][0],c=ok?a.told||!s.stage?'var(--green)':'var(--red)':'var(--mute)',r=a.p?15:20;return`<g tabindex="0" role="button" data-id="${a.id}" aria-label="${a.n}: ${ok?'can act':'blocked'}${a.told||!s.stage?'':', hidden from Sam'}"><rect x="${a.x-25}" y="${a.y-22}" width="50" height="62" fill="transparent"/><circle cx="${a.x}" cy="${a.y}" r="${r}" fill="${ok?c:'var(--bg)'}" stroke="${a.id==s.pick?'var(--blue)':c}" stroke-width="${a.id==s.pick?5:3}" ${a.told||!s.stage?'':'stroke-dasharray="5 4"'}/>${ok?`<path d="M${a.x-6} ${a.y}l4.5 5 8-10" fill="none" stroke="var(--bg)" stroke-width="3"/>`:`<path d="M${a.x-5} ${a.y-5}l10 10m0-10l-10 10" stroke="${c}" stroke-width="3"/>`}<text x="${a.x}" y="${a.y+r+15}">${a.n}</text></g>`}).join('');
+ const a=by[s.pick],[ok,w]=R[s.pick];$('who').textContent=`${a.n}: ${ok?'allowed':'blocked'}`;$('why').textContent=w+(s.stage&&!a.told&&!w.includes('Sam')?' Sam was never told about this helper.':'')}
+const seg=(id,L,k)=>L.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>{s[k]=i;draw()};$(id).append(b)});
+seg('stage',ST,'stage');seg('mode',MO,'mode');
+const tap=e=>{const g=e.target.closest('g[data-id]');if(!g||e.type=='keydown'&&!/^( |Enter)$/.test(e.key))return;e.preventDefault();s.pick=g.dataset.id;draw();$('map').querySelector(`[data-id=${s.pick}]`).focus({preventScroll:true})};
+$('map').addEventListener('click',tap);$('map').addEventListener('keydown',tap);
+for(const i of['act','amt','okread','okpay','lim'])$(i).addEventListener('input',e=>{const t=e.target;s[i]=t.type=='checkbox'?t.checked:t.type=='number'?Math.max(0,+t.value||0):t.value;draw()});
+const start=d=>{if(d&&d.s)s={...s,...d.s};for(const i of['act','amt','lim'])$(i).value=s[i];$('okread').checked=s.okread;$('okpay').checked=s.okpay;draw()};
+self.demo={check,A,get s(){return s}};
+const h=self.claude&&self.claude.hot;if(h&&h.snapshot)h.snapshot(()=>({s}));if(h&&h.ready)h.ready(start);else start(h&&h.data);
+}</script></body></html>

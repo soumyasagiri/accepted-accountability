@@ -4,7 +4,7 @@
 
 ## Abstract
 
-When the party answerable for an AI (artificial intelligence) agent changes, a new owner needs three things at once: old authority must end within a known time, helpers it was told about should resume without new keys, and helpers it was not told about must stay dead. Time-limited credentials provide the first. We show that two simple designs built on them each lose one of the other two, and present a protocol that provides all three. Each organization signs short leases that carry the powers its accountable party accepted and a hash commitment to the disclosed delegation links. Verification is offline. Under stated assumptions, stale authority ends within L + 2e for lease length L and clock error e, and no offline scheme that tolerates an outage of length T can guarantee less than T. The main safety theorems are machine-checked in Coq against an attacker who controls every agent. In experiments, the design revived 160 of 160 disclosed helpers and 0 of 40 hidden ones.
+When the party answerable for an AI (artificial intelligence) agent changes, a new owner needs three things at once: old authority must end within a known time, helpers it was told about should resume without new keys, and helpers it was not told about must stay dead. Time-limited credentials provide the first. We show that two simple designs built on them each lose one of the other two, and present a protocol that provides all three. Each organization signs short leases that carry the powers its accountable party accepted and a hash commitment to the disclosed delegation links. Verification is offline. Under stated assumptions, stale authority ends within L + 2e for lease length L and clock error e, and no offline scheme that tolerates an outage of length T can guarantee less than T. The main safety theorems are machine-checked in Coq against an attacker who controls every agent. A Python implementation behaves as the theorems predict and checks a request in under 1.5 ms with eight levels of delegation.
 
 ## 1. Problem
 
@@ -65,7 +65,7 @@ Theorems 1 to 5 are checked in Coq in a symbolic model where signatures and hash
 **Theorem 5 (an unavoidable tradeoff).** Suppose a resource keeps serving a valid agent through any outage of length *T*, with no contact with the registry. Then stale authority can last at least *T*.
 *Proof.* Compare two runs with an outage starting at *t*. In one, nothing changes. In the other, the owner changes at *t*. The resource sees the same messages in both, so it behaves the same way. It must serve the agent until *t + T* in the first run, and therefore does so in the second. ∎
 
-Theorems 1 and 5 together mean that lease length is a business decision, not a bug: a company cannot have both instant shutdown and tolerance of outages.
+Together, Theorems 1 and 5 show that a longer lease buys tolerance of outages at the price of slower shutdown. The operator has to choose.
 
 **Cost.** With *D* links and *k* disclosed links, a check needs *D + 2* signature verifications and at most *D* log2 *k* hashes. A sale costs one write for any number of agents. Renewals cost one signature per agent and organization per renewal period.
 
@@ -75,7 +75,7 @@ Run on two processor cores in Python with Ed25519 signatures. `python3 experimen
 
 **Staleness.** With L = 60 s and e = 5 s, the bound is 70 s. Over 2,000 trials with random clock errors, plus forced worst cases, the longest stale acceptance was 69.99 s. There were no violations.
 
-**Hidden helpers.** 200 helpers, of which 40 were not disclosed. The new owner accepted the agent.
+**Hidden helpers.** 200 helpers, of which 40 were not disclosed. The new owner accepted the agent. The outcome follows from the design; the test confirms that the code does it.
 
 | Design | Disclosed helpers that resumed | Hidden helpers that came back |
 |---|---|---|
@@ -95,7 +95,7 @@ The first two are our own simplified comparison designs, not implementations of 
 
 **Sale.** One write took under 5 microseconds with 100, 1,000, and 10,000 agents, and left none with usable powers. This measures memory, not a replicated database.
 
-**Do the tests mean anything?** Eleven attacks are each refused for the expected reason. Removing any one check lets the matching attack succeed.
+**Ablation.** Eleven attacks are each refused for the expected reason. Removing any one check lets the matching attack succeed.
 
 ## 6. Limitations
 
