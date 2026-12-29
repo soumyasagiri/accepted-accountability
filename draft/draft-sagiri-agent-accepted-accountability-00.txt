@@ -1,0 +1,504 @@
+
+
+
+
+Network Working Group                                          S. Sagiri
+Internet-Draft                                          29 December 2026
+Intended status: Informational                                          
+Expires: 2 July 2027
+
+
+ Accepted Accountability: AI Agent Authority After a Change of Owner or
+                                Company
+             draft-sagiri-agent-accepted-accountability-00
+
+Abstract
+
+   When a person leaves an organization, or a company is sold, the party
+   answerable for an AI agent changes.  Current practice can fill in a
+   new name while the agent keeps every power it had.  The new party
+   becomes responsible for authority it never reviewed.  This document
+   proposes that accountability be accepted rather than inherited: after
+   a change of accountable party, each power stops until that party
+   accepts it, except for a short list kept for continuity.  It defines
+   the rule, an information model, a method for enforcing the rule
+   offline across delegated agents and separate organizations, and
+   tests.
+
+Status of This Memo
+
+   This Internet-Draft is submitted in full conformance with the
+   provisions of BCP 78 and BCP 79.
+
+   Internet-Drafts are working documents of the Internet Engineering
+   Task Force (IETF).  Note that other groups may also distribute
+   working documents as Internet-Drafts.  The list of current Internet-
+   Drafts is at https://datatracker.ietf.org/drafts/current/.
+
+   Internet-Drafts are draft documents valid for a maximum of six months
+   and may be updated, replaced, or obsoleted by other documents at any
+   time.  It is inappropriate to use Internet-Drafts as reference
+   material or to cite them other than as "work in progress."
+
+   This Internet-Draft will expire on 2 July 2027.
+
+Copyright Notice
+
+   Copyright (c) 2026 IETF Trust and the persons identified as the
+   document authors.  All rights reserved.
+
+   This document is subject to BCP 78 and the IETF Trust's Legal
+   Provisions Relating to IETF Documents (https://trustee.ietf.org/
+   license-info) in effect on the date of publication of this document.
+
+
+
+Sagiri                     Expires 2 July 2027                  [Page 1]
+
+Internet-Draft           Accepted Accountability           December 2026
+
+
+   Please review these documents carefully, as they describe your rights
+   and restrictions with respect to this document.  Code Components
+   extracted from this document must include Revised BSD License text as
+   described in Section 4.e of the Trust Legal Provisions and are
+   provided without warranty as described in the Revised BSD License.
+
+Table of Contents
+
+   1.  Introduction  . . . . . . . . . . . . . . . . . . . . . . . .   2
+   2.  Terms . . . . . . . . . . . . . . . . . . . . . . . . . . . .   2
+   3.  Problem . . . . . . . . . . . . . . . . . . . . . . . . . . .   3
+   4.  The Rule  . . . . . . . . . . . . . . . . . . . . . . . . . .   3
+   5.  Requirements  . . . . . . . . . . . . . . . . . . . . . . . .   4
+   6.  Information Model . . . . . . . . . . . . . . . . . . . . . .   4
+   7.  Enforcement Across Delegated Agents . . . . . . . . . . . . .   5
+   8.  Testing . . . . . . . . . . . . . . . . . . . . . . . . . . .   6
+   9.  Objections Considered . . . . . . . . . . . . . . . . . . . .   6
+   10. Security Considerations . . . . . . . . . . . . . . . . . . .   6
+   11. Privacy Considerations  . . . . . . . . . . . . . . . . . . .   7
+   12. IANA Considerations . . . . . . . . . . . . . . . . . . . . .   7
+   13. References  . . . . . . . . . . . . . . . . . . . . . . . . .   7
+     13.1.  Normative References . . . . . . . . . . . . . . . . . .   7
+     13.2.  Informative References . . . . . . . . . . . . . . . . .   7
+   Appendix A.  Measurements . . . . . . . . . . . . . . . . . . . .   8
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .   9
+
+1.  Introduction
+
+   Maya builds an agent that pays suppliers.  Maya leaves, and the
+   system records her manager, Sam, as the new owner.  Nothing else
+   changes.  The agent still pays suppliers under limits Sam has never
+   seen.  On paper Sam is responsible.  In practice nobody is.
+
+   The same thing happens on a larger scale when a company is sold.  On
+   closing day, hundreds of agents may still hold authority granted by
+   the seller, reach the seller's systems, and act in the buyer's name.
+   For a transition period, one agent may properly serve both.
+
+   Contract law has long separated giving a duty away from agreeing to
+   take it on.  This document applies that distinction to agents.
+
+2.  Terms
+
+   The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+   "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and
+   "OPTIONAL" in this document are to be interpreted as described in BCP
+   14 [RFC2119] [RFC8174] when, and only when, they appear in all
+   capitals, as shown here.
+
+
+
+Sagiri                     Expires 2 July 2027                  [Page 2]
+
+Internet-Draft           Accepted Accountability           December 2026
+
+
+   *  *Accountable party:* the person, group, or organization answerable
+      for an agent.
+
+   *  *Change of accountability:* any event that replaces the
+      accountable party, including a person leaving, a change of role,
+      or a change in control of a company.
+
+   *  *Power:* a permission that can be accepted or refused on its own,
+      such as reading invoices or paying up to a limit.
+
+   *  *Acceptance:* a recorded decision by the current accountable party
+      to answer for a named power.
+
+   *  *Continuity list:* powers that may continue for a limited time
+      after a change, before acceptance.
+
+   *  *Epoch:* the period between two changes of accountability.  Each
+      has a label that is never reused.
+
+3.  Problem
+
+   *A name is not a decision.* Agent provisioning work records owners
+   [I-D.wzdk-scim-agent-resource], and one vendor documents that
+   sponsorship of an agent can move automatically to a departing
+   sponsor's manager [ENTRA].  Recording a successor prevents an empty
+   field.  It does not show that the successor knows what the agent can
+   do.
+
+   *Existing drafts leave the event open.* The AI Identity Management
+   System document [I-D.ietf-wimse-aims] lists reasons to end an agent's
+   credentials, but an owner's departure is not among them.  The SCIM
+   agent governance extension [I-D.kushwaha-scim-agent-governance]
+   defines suspended and other states, but no rule for a change of
+   owner.
+
+   *Lockout can mislead.* In 260 laboratory trials on two open source
+   platforms (Appendix A), resetting an owner's password locked the
+   person out in every trial of that kind, and the agent kept working in
+   all of them.
+
+4.  The Rule
+
+   Let the agent's current epoch be n.  A power p may be used only if at
+   least one of these is true:
+
+   1.  The accountable party of epoch n has accepted p during epoch n,
+       and has not since declined it.
+
+
+
+
+Sagiri                     Expires 2 July 2027                  [Page 3]
+
+Internet-Draft           Accepted Accountability           December 2026
+
+
+   2.  The power p was usable immediately before epoch n began, is on
+       the continuity list for epoch n, that list has not expired, and
+       the accountable party has not declined p.
+
+   It follows that silence is safe: if the new party does nothing, every
+   power stops when the continuity list expires.  It also follows that a
+   chain of changes cannot revive a power that had already stopped.
+
+5.  Requirements
+
+   *R1.  New epoch.* A change of accountability MUST begin a new epoch,
+   and acceptances from earlier epochs MUST NOT authorize new actions.
+
+   *R2.  Acceptance by power.* The new party MUST be able to accept or
+   decline each power separately.  A single control that accepts
+   everything SHOULD NOT be offered without first showing the list.
+
+   *R3.  Informed acceptance.* Before acceptance, the platform SHOULD
+   show what each power allows, its limits, when it was last used, and
+   any credentials for other systems that support it.
+
+   *R4.  Limited continuity.* A continuity list MUST name individual
+   powers and MUST have an expiry time.  It SHOULD be prepared before
+   the change, and SHOULD exclude powers whose effects cannot be
+   reversed.
+
+   *R5.  No self-acceptance.* An agent MUST NOT accept a power for
+   itself or for another agent on behalf of the accountable party.
+
+   *R6.  Two parties.* Where an agent serves two organizations during a
+   transition, each organization MUST accept separately the powers that
+   reach its own systems.  Acceptance by one MUST NOT authorize access
+   to the other.
+
+   *R7.  Record.* The platform SHOULD keep a record of each epoch: the
+   previous and new party, the reason, and every acceptance, refusal,
+   and expiry.
+
+6.  Information Model
+
+   An implementation needs the following for each agent.  Field names
+   are illustrative.
+
+   *  *epoch:* the label of the current epoch.
+
+   *  *accountable_party:* an identifier together with its issuer or
+      organization.
+
+
+
+
+Sagiri                     Expires 2 July 2027                  [Page 4]
+
+Internet-Draft           Accepted Accountability           December 2026
+
+
+   *  *reason:* for example departure, role change, or change of
+      control.
+
+   *  *accepted:* for each power, the epoch, the time, and who accepted.
+
+   *  *continuity:* for each power, the expiry time.
+
+   These could be carried in a SCIM extension, and the start of a new
+   epoch could be sent as a security event.  Both are left for future
+   work.
+
+7.  Enforcement Across Delegated Agents
+
+   This section describes one method.  Message encodings are left for a
+   later version.
+
+   *Short leases.* Each organization signs a lease naming the agent, the
+   current epoch, the accepted powers and limits, and an expiry.  A
+   resource accepts only leases from its own organization, so R6 follows
+   directly.
+
+   *Unpredictable epochs.* Epoch identifiers sent in messages MUST be
+   random, with at least 128 bits.  If they were predictable, a
+   departing owner could sign delegations for the next epoch in advance.
+
+   *Disclosed delegations.* An agent may have delegated to other agents
+   before the change.  When the new party accepts, the lease also
+   carries a hash commitment to the delegations it was shown.  A
+   resource MUST refuse a delegation made in an earlier epoch unless it
+   comes with proof that it is covered by that commitment.  Disclosed
+   agents then resume without new keys, and undisclosed ones do not.
+
+   *Narrowing.* The limit for a request is the smallest limit in the
+   lease and in every delegation on the path.
+
+   *Time limit.* With lease length L and clock error e, authority from
+   before a change ends within L + 2e.  No offline method that keeps
+   working through an outage of length T can guarantee less than T,
+   because during the outage a resource cannot tell whether the owner
+   has changed.  Operators SHOULD choose L with that tradeoff in mind.
+
+   *Key custody.* If the previous owner may still hold an agent's
+   private key, the key MUST be replaced on acceptance.
+
+
+
+
+
+
+
+
+Sagiri                     Expires 2 July 2027                  [Page 5]
+
+Internet-Draft           Accepted Accountability           December 2026
+
+
+8.  Testing
+
+   A reference model accompanies this document.  A separately written
+   form of the rule reads the full event history, while the
+   implementation keeps only current state.  The two were compared on
+   every sequence of up to five events drawn from twelve possible
+   events, a total of 271,453 sequences, with no difference.  The common
+   shortcut of filling in a new name fails after one event: the agent
+   keeps a power nobody new has accepted.  This is a bounded check of a
+   small model, not a proof about any product.
+
+   A second implementation covers Section 7 using real signatures.  With
+   a lease of 60 seconds and clock error of 5 seconds, the longest stale
+   acceptance in 2,000 trials was 69.99 seconds against a bound of 70.
+   After a change in which 160 of 200 delegated agents were disclosed,
+   all 160 resumed and none of the 40 undisclosed agents did, as the
+   design requires.
+
+   The main properties in Section 7 have also been proved in the Coq
+   proof assistant for a symbolic model in which the attacker controls
+   every agent.  The model assumes perfect signatures and hashes, and
+   does not cover the implementation itself.
+
+9.  Objections Considered
+
+   *"This will break the business."* Stopping a payroll agent can cause
+   harm.  The continuity list exists for that reason.  It makes the
+   choice deliberate and limited in time.
+
+   *"People will accept everything without reading."* Some will.  The
+   record then shows who accepted what, which is more than an inherited
+   name shows.  R2 and R3 raise the effort of careless approval but
+   cannot remove it.
+
+   *"Access reviews already do this."* Periodic reviews look back at
+   access that continues by default.  This rule reverses the default at
+   the moment responsibility changes.
+
+   *"This is local policy, not interoperability."* Within one product
+   that may be true.  It stops being true when agents, identity systems,
+   and owners belong to different vendors or different companies.
+
+10.  Security Considerations
+
+   *  An attacker who can cause a false change of accountability can
+      stop agents.  Such events need strong authorization.
+
+
+
+
+
+Sagiri                     Expires 2 July 2027                  [Page 6]
+
+Internet-Draft           Accepted Accountability           December 2026
+
+
+   *  An attacker who can add to a continuity list can extend access.
+      Changes to the list need the same protection as acceptance.
+
+   *  An undisclosed agent can still ask a disclosed one to act for it.
+      The method controls keys, not behavior.
+
+   *  Credentials an agent holds for other systems may work even after a
+      power is stopped locally.  They need separate revocation or
+      replacement.
+
+   *  Work already accepted by another system may finish after a new
+      epoch begins.
+
+11.  Privacy Considerations
+
+   Records of who accepted which powers can reveal staff changes or a
+   company sale that is not yet public.  Access to them SHOULD be
+   limited.
+
+12.  IANA Considerations
+
+   This document has no IANA actions.
+
+13.  References
+
+13.1.  Normative References
+
+   [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
+              Requirement Levels", BCP 14, RFC 2119,
+              DOI 10.17487/RFC2119, March 1997,
+              <https://www.rfc-editor.org/info/rfc2119>.
+
+   [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
+              2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
+              May 2017, <https://www.rfc-editor.org/info/rfc8174>.
+
+13.2.  Informative References
+
+   [ENTRA]    Microsoft, "Manage agent identities in your organization",
+              2026, <https://learn.microsoft.com/en-us/entra/agent-id/
+              manage-agent-identities-admin>.
+
+   [I-D.ietf-wimse-aims]
+              Kasselman, P., Lombardo, J., Rosomakho, Y., Campbell, B.,
+              Steele, N., and A. Parecki, "AI Identity Management
+              System", Work in Progress, Internet-Draft, draft-ietf-
+              wimse-aims-01, November 2026,
+              <https://datatracker.ietf.org/doc/draft-ietf-wimse-aims/>.
+
+
+
+Sagiri                     Expires 2 July 2027                  [Page 7]
+
+Internet-Draft           Accepted Accountability           December 2026
+
+
+   [I-D.kushwaha-scim-agent-governance]
+              Kushwaha, S., "SCIM Agent Governance Extension", Work in
+              Progress, Internet-Draft, draft-kushwaha-scim-agent-
+              governance-00, July 2026,
+              <https://datatracker.ietf.org/doc/draft-kushwaha-scim-
+              agent-governance/>.
+
+   [I-D.wzdk-scim-agent-resource]
+              Wahl, M., Zollner, D., Dingle, P., and I. Kazzouzi, "AI
+              Agent Resource Extension for the System for Cross-domain
+              Identity Management (SCIM)", Work in Progress, Internet-
+              Draft, draft-wzdk-scim-agent-resource-00, June 2026,
+              <https://datatracker.ietf.org/doc/draft-wzdk-scim-agent-
+              resource/>.
+
+Appendix A.  Measurements
+
+   +===================+=========================+=====================+
+   | What IT did       | Agent on Langflow       | Agent on Open WebUI |
+   +===================+=========================+=====================+
+   | Nothing (control) | Kept working (20        | Kept working (30 of |
+   |                   | of 20)                  | 30)                 |
+   +-------------------+-------------------------+---------------------+
+   | Reset the         | Kept working (20        | Kept working (30 of |
+   | password          | of 20)                  | 30)                 |
+   +-------------------+-------------------------+---------------------+
+   | Sign out          | Not tested              | Kept working (30 of |
+   | everywhere        |                         | 30)                 |
+   +-------------------+-------------------------+---------------------+
+   | Switch the        | Stopped (20 of          | Stopped (30 of 30)  |
+   | account off       | 20)                     |                     |
+   +-------------------+-------------------------+---------------------+
+   | Archive the       | Not tested              | Stopped (30 of 30)  |
+   | account           |                         |                     |
+   +-------------------+-------------------------+---------------------+
+   | Delete the        | Stopped (20 of          | Stopped (30 of 30)  |
+   | account           | 20)                     |                     |
+   +-------------------+-------------------------+---------------------+
+
+                                  Table 1
+
+   Each combination of agent type and action was tried 10 times with new
+   accounts, using langflow-base 1.14.1 and Open WebUI 0.14.3 in
+   December 2026.  Agents were scheduled jobs (Open WebUI only),
+   webhooks, and scripts with API keys.  Observation lasted 60 and 180
+   seconds respectively.  Some defaults were changed to enable these
+   agents.  In one trial, work accepted before deletion finished 3.7
+   seconds after it.  Two platforms do not represent the industry.
+
+
+
+Sagiri                     Expires 2 July 2027                  [Page 8]
+
+Internet-Draft           Accepted Accountability           December 2026
+
+
+Author's Address
+
+   Soumya Sagiri
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Sagiri                     Expires 2 July 2027                  [Page 9]
