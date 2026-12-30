@@ -51,8 +51,9 @@ Shutting down a group of agents within a time limit has been done before (see Re
 
 ## Run it
 
-Python 3 and the `cryptography` package are required.
+Python 3 is required.
 
+    pip install -r requirements.txt
     python3 -m unittest test_protocol
     python3 experiment.py
     python3 model.py
@@ -67,9 +68,13 @@ To check the proofs, install Coq 8.18, go to `proofs/`, and run `coqc Accountabi
 - `PAPER.md`: protocol, theorems, measurements, limitations, related work
 - `protocol.py`: reference implementation
 - `proofs/`: Coq model and proofs
-- `draft/`: individual Internet-Draft, not an adopted standard
+- `draft/`: latest version of the individual Internet-Draft, not an adopted standard. Earlier versions are on the IETF site.
 
-Corrections and counterexamples are welcome. Please open an issue.
+## Contributing
+
+Corrections and counterexamples are welcome. See `CONTRIBUTING.md`.
+
+AI tools were used to help develop the text, code, and proofs. The author is responsible for the content.
 
 ## License
 

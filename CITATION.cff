@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite the Internet-Draft."
+title: "Accepted Accountability: AI Agent Authority After a Change of Owner or Company"
+type: software
+authors:
+  - family-names: Sagiri
+    given-names: Soumya
+license: Apache-2.0
+repository-code: "https://github.com/soumyasagiri/accepted-accountability"
+url: "https://datatracker.ietf.org/doc/draft-sagiri-agent-accepted-accountability/"
+date-released: "2026-12-30"
