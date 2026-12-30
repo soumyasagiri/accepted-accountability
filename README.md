@@ -24,6 +24,10 @@ The same happens when a company is sold, with many more agents, and with a selle
 
 ## What the protocol does
 
+![Diagram: Maya leaves, the agent's powers stop, and Sam accepts powers and a list of 160 of its 200 helper agents. Approving the agent only: all 200 work again, including the 40 missing from the list. Re-approving every helper: none work until each is approved. Accepted Accountability: the 160 on the list work again and the other 40 stay blocked.](handover.png)
+
+Maya, Sam, and the 200 helpers are a simulation. The first two designs are simplified versions written for comparison; `PAPER.md` has the details.
+
 1. **All powers stop** when the owner changes, except a short list that can run until a fixed time.
 2. **The new owner accepts powers one by one,** each with a limit.
 3. **Helpers the new owner was shown resume** with the keys they already have.
@@ -65,6 +69,7 @@ To check the proofs, install Coq 8.18, go to `proofs/`, and run `coqc Accountabi
 ## Contents
 
 - `demo.html`: source of the [live demo](https://htmlpreview.github.io/?https://github.com/soumyasagiri/accepted-accountability/blob/main/demo.html)
+- `handover.png`: the diagram above
 - `PAPER.md`: protocol, theorems, measurements, limitations, related work
 - `protocol.py`: reference implementation
 - `proofs/`: Coq model and proofs
