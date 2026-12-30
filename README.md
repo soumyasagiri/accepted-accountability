@@ -10,7 +10,7 @@ This repository contains a protocol that enforces that rule, a paper, machine-ch
 
 [![Agent access review demo: a table of agent keys with an allowed or denied decision for each, and the checks behind one decision](demo.png)](https://htmlpreview.github.io/?https://github.com/soumyasagiri/accepted-accountability/blob/main/demo.html)
 
-The proposal is also published as an individual [Internet-Draft](https://datatracker.ietf.org/doc/draft-sagiri-agent-accepted-accountability/00/).
+The proposal is also published as an individual [Internet-Draft](https://datatracker.ietf.org/doc/draft-sagiri-agent-accepted-accountability/).
 
 ## The problem
 
