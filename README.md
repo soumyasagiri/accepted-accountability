@@ -4,7 +4,13 @@
 
 This repository contains a protocol that enforces that rule, a paper, machine-checked proofs of the design, and a draft standard. It is research code. It has had no outside review and should not be used in production.
 
-**Try it first:** download `demo.html` and open it in a browser. You play the new owner and see which agents still have access.
+## Try the live demo
+
+**[Open the interactive demo](https://soumyasagiri.github.io/accepted-accountability/demo.html)**. It runs in the browser, on a phone or a computer, with nothing to install. Change the owner, choose a handover policy, and open any agent key to see why it is allowed or denied.
+
+[![Agent access review demo: a table of agent keys with an allowed or denied decision for each, and the checks behind one decision](demo.png)](https://soumyasagiri.github.io/accepted-accountability/demo.html)
+
+The proposal is also published as an individual [Internet-Draft](https://datatracker.ietf.org/doc/draft-sagiri-agent-accepted-accountability/00/).
 
 ## The problem
 
@@ -57,7 +63,7 @@ To check the proofs, install Coq 8.18, go to `proofs/`, and run `coqc Accountabi
 
 ## Contents
 
-- `demo.html`: interactive explanation, no installation needed
+- `demo.html`: source of the [live demo](https://soumyasagiri.github.io/accepted-accountability/demo.html)
 - `PAPER.md`: protocol, theorems, measurements, limitations, related work
 - `protocol.py`: reference implementation
 - `proofs/`: Coq model and proofs
