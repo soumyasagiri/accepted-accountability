@@ -1,6 +1,6 @@
 # Accepted Accountability: Selective Re-authorization of AI Agent Delegation Trees After a Change of Owner
 
-**Technical report, version 0.3.** Not peer reviewed. Code, tests, and data are in this repository.
+**Technical report, version 0.4.** Not peer reviewed. Code, tests, and data are in this repository.
 
 ## Abstract
 
@@ -99,7 +99,8 @@ The first two are our own simplified comparison designs, not implementations of 
 
 ## 6. Limitations
 
-- **Cooperating helpers.** A hidden helper can still ask a disclosed one to act for it. The protocol controls keys, not behavior.
+- **Cooperating helpers.** A hidden helper can still ask a disclosed one to act for it, directly or by leaving instructions in a shared file, ticket, or record that a disclosed helper reads later. The protocol controls keys, not behavior.
+- **Simulation only.** The helpers in the evaluation are simulated. Nothing here measures how often the problem occurs in deployed systems.
 - **Copied keys.** If A4 fails, a seller holding an agent's key is that agent. Protected hardware or key replacement is needed.
 - **Disclosure is not understanding.** The manifest shows what the new owner was told, not that they read it.
 - **Work in progress.** Requests accepted before the change may finish later in other systems.
@@ -112,7 +113,9 @@ The first two are our own simplified comparison designs, not implementations of 
 
 **Leases** bound staleness in distributed caches [1]. **Macaroons** [2] and similar tokens narrow delegated authority offline. **Heartbeat-Bound Hierarchical Credentials** [4] already make all descendants of an agent expire within a bounded window using only a cached key and a clock; Theorem 1 is a result of that kind, not a new one. **Root-scoped quiescence** [5] certifies that no work remains under a retired authorization root, and complements this work on requests in progress. **VERA** [6] works out which agents lose authority when one delegation is withdrawn from a shared graph.
 
-Those systems address how authority ends. This report addresses how it *restarts* under a different owner: which powers, which helpers, and with whose consent. We found no earlier protocol combining per-power acceptance with a commitment to disclosed delegations, but our search was not exhaustive.
+Those systems address how authority ends. This report addresses how it *restarts* under a different owner: which powers, which helpers, and with whose consent. The closest description we found is a practitioner article on transferring agent ownership [8]. It has the new owner accept the agent's operating envelope against a hash of a dependency snapshot, and reauthorizes each retained capability and delegate grant. Separate acceptance by the new owner is therefore not new here. What we did not find elsewhere is disclosed helpers resuming with the keys and links they already have, checked offline by each resource against the accepted list. Our search was not exhaustive.
+
+**Bounded Agents** [9] carries the chain of principals through delegated work and narrows scope at each hop. **Succession Receipts** [10] are signed evidence that authority passed from one agent to another, rather than from one accountable owner to another.
 
 ## References
 
@@ -123,3 +126,6 @@ Those systems address how authority ends. This report addresses how it *restarts
 5. *Authorization Revocation for Long-Running AI Agents: Root-Scoped Quiescence under Delegation and Asynchronous Execution*, arXiv:2609.21284, 2026.
 6. *VERA: Authority-Preserving Edge Revocation for Federated AI-Agent Workflows*, arXiv:2608.30091, 2026.
 7. J. Saltzer, M. Schroeder, *The Protection of Information in Computer Systems*, Proceedings of the IEEE, 1975.
+8. *Transfer AI Agent Ownership Without Orphaned Workflows*, makeyouragent.ai, October 2026. https://makeyouragent.ai/blog/ai-agent-ownership-transfer-active-workflows
+9. X. Muruaga, *Bounded Agents: Delegation Security for Multi-Agent AI Systems*, arXiv:2608.15888, 2026.
+10. *Succession Receipts: Portable Signed Evidence of Authority Succession Between Autonomous Agents*, Internet-Draft draft-sabey-succession-receipts-02, 2026.
