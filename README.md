@@ -90,6 +90,16 @@ The owner chooses the first three when accepting an agent. Reports are always on
 | Orders, live powers, key replacement, reports, shared record, signed changes | Tested only |
 | The Python code matches the proved model | Not proved |
 
+Results from the latest version, which you can repeat with the commands below:
+
+- **Tests:** all 34 pass.
+- **Deliberate breaks:** the code was broken in 32 ways, one at a time, and the tests noticed all 32.
+- **Altered messages:** none of 400,000 randomly altered messages was accepted.
+- **Handover:** the 160 helpers on the list came back, and the 40 missing from it stayed blocked.
+- **Old access:** it ended within 69.99 seconds at most in 2,000 trials, against a limit of 70.
+
+These results come from the author's own testing, not an outside review.
+
 ## Run it
 
 Python 3 is required.
@@ -98,8 +108,9 @@ Python 3 is required.
     python3 -m unittest test_protocol test_controls
     python3 experiment.py
     python3 model.py
+    python3 stress.py
 
-The first command runs 14 attacks, then removes each defense in turn and confirms that its attack succeeds. It also tests the optional controls. The second repeats the measurements in the paper. The third checks a simplified version of the rule on every sequence of up to five events.
+The first command runs 14 attacks, then removes each defense in turn and confirms that its attack succeeds. It also tests the optional controls. The second repeats the measurements in the paper. The third checks a simplified version of the rule on every sequence of up to five events. The fourth sends the altered messages and makes the deliberate breaks.
 
 To check the proofs, install Coq 8.18, go to `proofs/`, and run `coqc Accountability.v`.
 
@@ -111,6 +122,7 @@ To check the proofs, install Coq 8.18, go to `proofs/`, and run `coqc Accountabi
 - `THREAT_MODEL.md`: threats, defenses, tests, and what a deployment must add
 - `protocol.py`: reference implementation
 - `office.py`: signed ownership changes and the change log
+- `stress.py`: altered messages and deliberate breaks
 - `proofs/`: Coq model and proofs
 - `draft/`: latest version of the individual Internet-Draft, not an adopted standard. Earlier versions are on the IETF site.
 
