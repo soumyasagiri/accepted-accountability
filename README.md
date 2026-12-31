@@ -6,6 +6,12 @@
 
 This repository contains a protocol that enforces that rule, a paper, machine-checked proofs of the design, and a draft standard. It is research code. It has had no outside review and should not be used in production.
 
+## What Delegrant is
+
+Delegrant is a set of rules for what happens to an AI agent when the person responsible for it changes. The old access stops, and the new owner decides what comes back.
+
+It is a protocol, not a product: a set of steps that different systems can agree to follow and build into their own software.
+
 ## Try the live demo
 
 **[Open the interactive demo](https://soumyasagiri.github.io/non-human-identity-delegation/)**. It runs in the browser, on a phone or a computer, with nothing to install. Change the owner, choose a handover policy, and open any agent key to see why it is allowed or denied.
@@ -14,14 +20,14 @@ This repository contains a protocol that enforces that rule, a paper, machine-ch
 
 An AI agent is one kind of non-human identity: an identity used by software rather than by a person.
 
-The proposal is also published as an individual [Internet-Draft, *Non-Human Identity Delegation*](https://datatracker.ietf.org/doc/draft-sagiri-agent-accepted-accountability/).
+The proposal is also published as an individual [Internet-Draft](https://datatracker.ietf.org/doc/draft-sagiri-agent-accepted-accountability/).
 
 ## The problem
 
-Maya builds an agent that can pay suppliers up to $50,000. It passes work to other agents. Then Maya leaves, and the system lists her manager, Sam, as the new owner.
+Maya builds an AI agent that can pay suppliers up to $50,000. It passes work to 200 smaller helper agents. Maya leaves, and her manager, Sam, becomes the owner. If the system updates only the owner's name:
 
 - Sam is now responsible for a $50,000 limit that he was never shown.
-- Sam was told about some of the helper agents, but not all of them.
+- Sam was told about 160 of the helpers, but not the other 40.
 - Every old key still works.
 
 The same happens when a company is sold, with many more agents, and with a seller who may have reasons not to mention some of them.
@@ -32,10 +38,11 @@ The same happens when a company is sold, with many more agents, and with a selle
 
 Maya, Sam, and the 200 helpers are a simulation. The first two designs are simplified versions written for comparison; `PAPER.md` has the details.
 
-1. **All powers stop** when the owner changes, except a short list that can run until a fixed time.
-2. **The new owner accepts powers one by one,** each with a limit.
-3. **Helpers the new owner was shown resume** with the keys they already have.
-4. **Helpers the new owner was not shown stay blocked,** even at a service that is offline.
+1. **Stop.** When the owner changes, the agent's old access runs out, within 70 seconds in the test setup. A short list of urgent tasks can continue until a fixed time.
+2. **Show.** The new owner sees the agent's powers and a list of its helpers.
+3. **Approve.** The new owner accepts each power separately, with a limit, such as "pay suppliers, up to $1,000".
+4. **Resume.** Helpers on the list work again with the keys they already have. The others stay blocked.
+5. **Check.** Each service verifies this itself on each request, even when it cannot reach the main system.
 
 Shutting down a group of agents within a time limit has been done before (see Related work in `PAPER.md`). The contribution here is the restart: bringing back only what the new owner was shown and accepted.
 
