@@ -1,0 +1,1680 @@
+
+
+
+
+Network Working Group                                          S. Sagiri
+Internet-Draft                                                  Infoblox
+Intended status: Informational                          30 December 2026
+Expires: 3 July 2027
+
+
+   Delegrant: Non-Human Identity Delegation When an AI Agent's Owner
+                                Changes
+             draft-sagiri-agent-accepted-accountability-05
+
+Abstract
+
+   When a person leaves an organization, or a company is sold, the party
+   answerable for an artificial intelligence (AI) agent changes.
+   Delegation tokens issued before that change can remain valid,
+   although the new party has not reviewed them and may not know that
+   some exist.  This document describes Delegrant, a check that works
+   beside existing delegation chain protocols.  After a change of
+   accountable party, a power stops until that party accepts it, except
+   for a short list kept for continuity.  Agents that were disclosed to
+   the new party resume with the keys and tokens they already hold, and
+   undisclosed agents do not.  A resource can verify this without
+   contacting another service.  This document defines the rule, message
+   formats based on JSON Web Tokens, a verification procedure, and test
+   vectors.
+
+Status of This Memo
+
+   This Internet-Draft is submitted in full conformance with the
+   provisions of BCP 78 and BCP 79.
+
+   Internet-Drafts are working documents of the Internet Engineering
+   Task Force (IETF).  Note that other groups may also distribute
+   working documents as Internet-Drafts.  The list of current Internet-
+   Drafts is at https://datatracker.ietf.org/drafts/current/.
+
+   Internet-Drafts are draft documents valid for a maximum of six months
+   and may be updated, replaced, or obsoleted by other documents at any
+   time.  It is inappropriate to use Internet-Drafts as reference
+   material or to cite them other than as "work in progress."
+
+   This Internet-Draft will expire on 3 July 2027.
+
+Copyright Notice
+
+   Copyright (c) 2026 IETF Trust and the persons identified as the
+   document authors.  All rights reserved.
+
+
+
+
+Sagiri                     Expires 3 July 2027                  [Page 1]
+
+Internet-Draft                  Delegrant                  December 2026
+
+
+   This document is subject to BCP 78 and the IETF Trust's Legal
+   Provisions Relating to IETF Documents (https://trustee.ietf.org/
+   license-info) in effect on the date of publication of this document.
+   Please review these documents carefully, as they describe your rights
+   and restrictions with respect to this document.  Code Components
+   extracted from this document must include Revised BSD License text as
+   described in Section 4.e of the Trust Legal Provisions and are
+   provided without warranty as described in the Revised BSD License.
+
+Table of Contents
+
+   1.  Introduction  . . . . . . . . . . . . . . . . . . . . . . . .   3
+     1.1.  What This Document Defines  . . . . . . . . . . . . . . .   3
+     1.2.  What This Document Does Not Define  . . . . . . . . . . .   4
+   2.  Conventions and Terms . . . . . . . . . . . . . . . . . . . .   4
+   3.  The Rule  . . . . . . . . . . . . . . . . . . . . . . . . . .   5
+     3.1.  Requirements on Registries  . . . . . . . . . . . . . . .   5
+   4.  Architecture  . . . . . . . . . . . . . . . . . . . . . . . .   6
+   5.  Message Formats . . . . . . . . . . . . . . . . . . . . . . .   6
+     5.1.  Powers  . . . . . . . . . . . . . . . . . . . . . . . . .   7
+     5.2.  Lease . . . . . . . . . . . . . . . . . . . . . . . . . .   7
+     5.3.  Manifest and Evidence . . . . . . . . . . . . . . . . . .  10
+     5.4.  Epochs in Delegation Tokens . . . . . . . . . . . . . . .  11
+     5.5.  Request Binding . . . . . . . . . . . . . . . . . . . . .  11
+     5.6.  HTTP Fields . . . . . . . . . . . . . . . . . . . . . . .  12
+   6.  Optional Controls . . . . . . . . . . . . . . . . . . . . . .  12
+     6.1.  Orders  . . . . . . . . . . . . . . . . . . . . . . . . .  13
+     6.2.  Live Powers . . . . . . . . . . . . . . . . . . . . . . .  14
+     6.3.  Totals  . . . . . . . . . . . . . . . . . . . . . . . . .  15
+     6.4.  Key Replacement . . . . . . . . . . . . . . . . . . . . .  15
+   7.  Verification  . . . . . . . . . . . . . . . . . . . . . . . .  15
+     7.1.  Errors  . . . . . . . . . . . . . . . . . . . . . . . . .  16
+   8.  Properties  . . . . . . . . . . . . . . . . . . . . . . . . .  17
+   9.  Conformance . . . . . . . . . . . . . . . . . . . . . . . . .  18
+     9.1.  Accepted Requests . . . . . . . . . . . . . . . . . . . .  18
+     9.2.  Refused Requests  . . . . . . . . . . . . . . . . . . . .  19
+   10. Relationship to Other Work  . . . . . . . . . . . . . . . . .  22
+   11. Implementation Status . . . . . . . . . . . . . . . . . . . .  23
+   12. Security Considerations . . . . . . . . . . . . . . . . . . .  23
+   13. Privacy Considerations  . . . . . . . . . . . . . . . . . . .  24
+   14. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  25
+   15. Open Questions  . . . . . . . . . . . . . . . . . . . . . . .  25
+   16. References  . . . . . . . . . . . . . . . . . . . . . . . . .  25
+     16.1.  Normative References . . . . . . . . . . . . . . . . . .  25
+     16.2.  Informative References . . . . . . . . . . . . . . . . .  26
+   Appendix A.  Laboratory Measurements  . . . . . . . . . . . . . .  28
+   Appendix B.  Objections Considered  . . . . . . . . . . . . . . .  29
+   Appendix C.  Changes  . . . . . . . . . . . . . . . . . . . . . .  29
+
+
+
+Sagiri                     Expires 3 July 2027                  [Page 2]
+
+Internet-Draft                  Delegrant                  December 2026
+
+
+   Acknowledgments . . . . . . . . . . . . . . . . . . . . . . . . .  29
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  30
+
+1.  Introduction
+
+   Maya builds an agent that pays suppliers.  The agent delegates work
+   to several helper agents.  Maya leaves, and the system records her
+   manager, Sam, as the new owner.  The agent still pays suppliers under
+   limits that Sam has never seen, and helpers that Sam does not know
+   about still hold valid delegations.  The same thing happens on a
+   larger scale when a company is sold.
+
+   Work on agent delegation answers the question "was this authority
+   passed along correctly?"  [I-D.asor-wimse-agent-delegation-chain]
+   [I-D.ezell-wimse-delegation-interop-profile].  It does not answer a
+   different question: "does the person who is now accountable still
+   stand behind it?"  A delegation chain can be correctly signed,
+   unexpired, and not revoked, and still rest on a decision made by
+   someone who has left.
+
+   Revocation is part of the answer, but it requires knowing what to
+   revoke.  After a departure or a sale, the open risk is the delegation
+   that was not on the handover list.
+
+   Delegrant reverses the default.  When the accountable party changes,
+   authority stops.  It returns only for the powers the new party
+   accepts and the helpers the new party was shown.  Those helpers
+   continue with the keys and tokens they already hold.  Contract law
+   has long separated giving a duty away from agreeing to take it on,
+   and this document applies that distinction to agents.
+
+1.1.  What This Document Defines
+
+   *  A rule for when a power may be used after a change of accountable
+      party (Section 3).
+
+   *  A signed lease that states what the current accountable party
+      accepted (Section 5.2).
+
+   *  A way for a helper to show that its existing delegation was
+      disclosed to that party (Section 5.3).
+
+   *  Optional controls: orders for risky actions, live powers, totals,
+      and key replacement (Section 6).
+
+   *  An ordered verification procedure with error codes (Section 7) and
+      a set of test vectors (Section 9).
+
+
+
+
+Sagiri                     Expires 3 July 2027                  [Page 3]
+
+Internet-Draft                  Delegrant                  December 2026
+
+
+1.2.  What This Document Does Not Define
+
+   This document does not define a delegation token or a new chain
+   format.  It is an additional check beside a delegation chain
+   protocol.  It does not define how an organization decides who the new
+   owner is, how the owner signs in, or the screen on which the owner
+   reviews an agent.  It does not discover agents.
+
+2.  Conventions and Terms
+
+   The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+   "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and
+   "OPTIONAL" in this document are to be interpreted as described in BCP
+   14 [RFC2119] [RFC8174] when, and only when, they appear in all
+   capitals, as shown here.
+
+   *  *Accountable party:* the person, group, or organization answerable
+      for an agent.  This document also says "owner".
+
+   *  *Change of accountability:* any event that replaces the
+      accountable party, including a departure, a change of role, or a
+      change in control of a company.
+
+   *  *Power:* a permission that can be accepted or refused on its own,
+      such as creating a payment.
+
+   *  *Acceptance:* a recorded decision by the current accountable party
+      to answer for a named power, with a limit.
+
+   *  *Epoch:* the period between two changes of accountability.  Each
+      has an identifier that is random and never reused.
+
+   *  *Registry:* the service that records the accountable party of each
+      agent and issues leases.  It may be part of an identity provider
+      or authorization server.
+
+   *  *Resource:* a service that receives requests from agents and
+      enforces this document.  It is called a policy enforcement point
+      in [I-D.ezell-wimse-delegation-interop-profile].
+
+   *  *Helper:* an agent that received a delegation from another agent.
+
+   *  *Delegation token:* a signed token DT_i in a chain DT_0 to DT_n,
+      as in [I-D.asor-wimse-agent-delegation-chain].  DT_0 is held by
+      the main agent.  DT_n is held by the caller.
+
+   *  *Manifest:* the set of delegation tokens shown to the accountable
+      party at acceptance.
+
+
+
+Sagiri                     Expires 3 July 2027                  [Page 4]
+
+Internet-Draft                  Delegrant                  December 2026
+
+
+   An AI agent is one kind of non-human identity: an identity used by
+   software rather than by a person.  This document covers agents and
+   the authority they delegate to other agents.
+
+3.  The Rule
+
+   Let the agent's current epoch be n.  A power p may be used only if at
+   least one of these is true:
+
+   1.  The accountable party of epoch n has accepted p during epoch n,
+       and has not since declined it.
+
+   2.  The power p was usable immediately before epoch n began, is on
+       the continuity list for epoch n, that list has not expired, and
+       the accountable party has not declined p.
+
+   If the new party does nothing, every power stops when the continuity
+   list expires.  A chain of changes cannot revive a power that had
+   already stopped.
+
+3.1.  Requirements on Registries
+
+   *New epoch.* A change of accountability MUST begin a new epoch.
+   Acceptances from earlier epochs MUST NOT authorize new actions.
+
+   *Acceptance by power.* The new party MUST be able to accept or
+   decline each power separately.  A single control that accepts
+   everything SHOULD NOT be offered without first showing the list.
+
+   *Informed acceptance.* Before acceptance, the registry SHOULD show
+   what each power allows, its limit, when it was last used, and the
+   helpers that hold delegations.
+
+   *Limited continuity.* A continuity list MUST name individual powers
+   and MUST have an expiry time.  It SHOULD be prepared before the
+   change and SHOULD exclude powers whose effects cannot be reversed.
+
+   *No self-acceptance.* An agent MUST NOT accept a power for itself or
+   for another agent on behalf of the accountable party.
+
+   *Separate consent.* Where an agent serves two organizations during a
+   transition, each organization MUST accept separately the powers that
+   reach its own resources.
+
+   *Protected changes.* A change of accountability can stop an agent or
+   transfer it, so it MUST be authenticated and authorized.  Approval by
+   two people, not counting the person who receives the agent, is
+   RECOMMENDED.
+
+
+
+Sagiri                     Expires 3 July 2027                  [Page 5]
+
+Internet-Draft                  Delegrant                  December 2026
+
+
+   *Record.* The registry SHOULD keep a record of each epoch: the
+   previous and new party, the reason, and every acceptance, refusal,
+   and expiry.  The record SHOULD be protected so that later edits can
+   be detected.
+
+4.  Architecture
+
+    Accountable party                    Approver (optional)
+           |                                   |
+           | acceptance                        | order
+           v                                   v
+       Registry ----- lease -----> Agent ---> Helper
+           ^                       DT_0        DT_1
+           |                                   |
+           | status (live powers only)         | request + chain
+           |                                   | + lease + evidence
+           +---------------------------- Resource
+
+                        Figure 1: Roles and messages
+
+   A resource needs three things in advance: the public keys of its
+   registry, whatever its delegation chain protocol requires, and rules
+   that map each kind of request to a power (Section 5.5).  In the
+   default mode it does not contact the registry while handling a
+   request.  This matters because a resource may have to keep working
+   through a network outage.
+
+   A resource applies the delegation chain protocol first and Delegrant
+   second.  Both must succeed.  Delegrant can only reduce what a chain
+   allows.
+
+5.  Message Formats
+
+   Leases, orders, and status responses are JSON Web Tokens (JWTs)
+   [RFC7519] signed with JSON Web Signature (JWS) [RFC7515] in compact
+   form.  The guidance in [RFC8725] applies.  In particular, a verifier
+   MUST check the "typ" header value and MUST choose acceptable
+   algorithms from its own configuration.  Implementations MUST support
+   "EdDSA" with Ed25519 [RFC8037] and SHOULD support "ES256".
+
+   All JSON MUST satisfy I-JSON [RFC7493].  A verifier MUST reject an
+   object that repeats a member name.  Amounts are integers in the
+   smallest unit, such as cents, between 0 and 2^53-1.  Hash values are
+   SHA-256 encoded as base64url without padding [RFC4648].  "Thumbprint"
+   means a JWK thumbprint [RFC7638].
+
+
+
+
+
+
+Sagiri                     Expires 3 July 2027                  [Page 6]
+
+Internet-Draft                  Delegrant                  December 2026
+
+
+5.1.  Powers
+
+   An accepted power is an object of type "delegrant_power" in an
+   "authorization_details" array [RFC9396].  The same type can be used
+   in delegation tokens.
+
+         +========+==============================================+
+         | Member | Meaning                                      |
+         +========+==============================================+
+         | type   | The string "delegrant_power"                 |
+         +--------+----------------------------------------------+
+         | power  | Name of the power, such as "payments.create" |
+         +--------+----------------------------------------------+
+         | limit  | Largest amount allowed in one request        |
+         +--------+----------------------------------------------+
+         | unit   | Unit of the amount, such as "USD-cent"       |
+         +--------+----------------------------------------------+
+
+                                  Table 1
+
+   All four members are REQUIRED and no others are allowed.  A power
+   name MUST NOT appear twice in one array.  A power that has no natural
+   amount uses a limit of 1, the unit "use", and an amount of 1 in each
+   request.
+
+5.2.  Lease
+
+   The header parameter "typ" is "delegrant-lease+jwt".  The registry
+   signs the lease.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Sagiri                     Expires 3 July 2027                  [Page 7]
+
+Internet-Draft                  Delegrant                  December 2026
+
+
+     +=======================+======================================+
+     | Claim                 | Meaning                              |
+     +=======================+======================================+
+     | iss                   | The registry                         |
+     +-----------------------+--------------------------------------+
+     | sub                   | The main agent.  Equals "client_id"  |
+     |                       | in DT_0                              |
+     +-----------------------+--------------------------------------+
+     | aud                   | The resource, or a group of          |
+     |                       | resources that share one policy      |
+     +-----------------------+--------------------------------------+
+     | iat, nbf, exp         | Validity. "exp" minus "iat" is the   |
+     |                       | lease length L                       |
+     +-----------------------+--------------------------------------+
+     | cnf                   | An object with "jkt", the thumbprint |
+     |                       | of the agent's current key [RFC7800] |
+     +-----------------------+--------------------------------------+
+     | authorization_details | The powers accepted by the           |
+     |                       | accountable party                    |
+     +-----------------------+--------------------------------------+
+     | dgr                   | Object described below               |
+     +-----------------------+--------------------------------------+
+
+                                 Table 2
+
+   The members of "dgr" are:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Sagiri                     Expires 3 July 2027                  [Page 8]
+
+Internet-Draft                  Delegrant                  December 2026
+
+
+      +============+==========+====================================+
+      | Member     | Required | Meaning                            |
+      +============+==========+====================================+
+      | epoch      | Yes      | 128 random bits or more, base64url |
+      +------------+----------+------------------------------------+
+      | manifest   | Yes      | Object with "root" and "size"      |
+      |            |          | (Section 5.3)                      |
+      +------------+----------+------------------------------------+
+      | former     | No       | Thumbprints of earlier keys of     |
+      |            |          | this agent (Section 6.4)           |
+      +------------+----------+------------------------------------+
+      | guard      | No       | For each guarded power, the        |
+      |            |          | thumbprints of its approvers       |
+      +------------+----------+------------------------------------+
+      | live       | No       | Array of powers that need an       |
+      |            |          | online check                       |
+      +------------+----------+------------------------------------+
+      | totals     | No       | For each power, "limit" and        |
+      |            |          | "period" in seconds                |
+      +------------+----------+------------------------------------+
+      | status_uri | With     | Where to check live powers         |
+      |            | "live"   |                                    |
+      +------------+----------+------------------------------------+
+
+                                 Table 3
+
+   A resource MUST refuse a lease in which "dgr" has a member it does
+   not recognize.  Every member of "dgr" either identifies the lease or
+   restricts it, and a resource cannot enforce a restriction it does not
+   understand.
+
+   The lease does not name the accountable party.  A resource does not
+   need that information.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Sagiri                     Expires 3 July 2027                  [Page 9]
+
+Internet-Draft                  Delegrant                  December 2026
+
+
+   {
+     "alg": "EdDSA",
+     "typ": "delegrant-lease+jwt",
+     "kid": "reg-1"
+   }
+   .
+   {
+     "iss": "https://registry.example",
+     "sub": "spiffe://corp.example/agent/payments",
+     "aud": "https://pay.example",
+     "jti": "lease-1",
+     "iat": 1799999990,
+     "nbf": 1799999990,
+     "exp": 1800000050,
+     "cnf": {
+       "jkt": "o9_mfvDW63wjx2-bFbCqrPfOSHG9TqwT3G9Vh0wP01w"
+     },
+     "authorization_details": [
+       {
+         "limit": 100000,
+         "power": "payments.create",
+         "type": "delegrant_power",
+         "unit": "USD-cent"
+       }
+     ],
+     "dgr": {
+       "epoch": "UWBNsog5mKCwqe5tuBF5nw",
+       "manifest": {
+         "root": "Y60xsYxn70B7FPIRhHSNYiGhVwU2XVXHWSBQEPz7Mk4",
+         "size": 5
+       },
+       "guard": {
+         "payments.create": [
+           "zO1RrQf4pjRhN4vODZ4srNQXh5btpMfTbnCaAwepxHc"
+         ]
+       }
+     }
+   }
+
+      Figure 2: A lease for one accepted power, which needs an order.
+                            Header, then claims.
+
+5.3.  Manifest and Evidence
+
+   At acceptance, the registry builds a Merkle tree over the disclosed
+   delegation tokens and puts its root in every lease of that epoch.
+   The tree is the one in Section 2.1 of [RFC9162], with SHA-256 and
+   these inputs:
+
+
+
+Sagiri                     Expires 3 July 2027                 [Page 10]
+
+Internet-Draft                  Delegrant                  December 2026
+
+
+   *  Each entry is the JWS Signing Input of one delegation token, that
+      is, the token without its last period and signature.  This is the
+      same input that [I-D.asor-wimse-agent-delegation-chain] uses for
+      "par_hash".
+
+   *  The leaf hash is SHA-256 of the byte 0x00 followed by the entry.
+      An inner hash is SHA-256 of the byte 0x01 followed by the left and
+      right hashes.
+
+   *  Leaf hashes are sorted in increasing order, and duplicates are
+      removed.
+
+   "size" is the number of leaves.  If nothing was disclosed, "size" is
+   0 and "root" is the SHA-256 hash of the empty string.
+
+   A helper shows that its token is in the manifest with an inclusion
+   proof: an object with "index", the position of the leaf counted from
+   0, and "path", an array of hashes from the lowest level up.  A
+   resource verifies it with the algorithm in Section 2.1.3.2 of
+   [RFC9162].  It MUST take the tree size from the lease, not from the
+   helper, and MUST refuse a path longer than 64 entries.
+
+   The registry SHOULD give inclusion proofs to any holder of a
+   disclosed token.  Proofs are not secret and change only when the
+   manifest changes.
+
+5.4.  Epochs in Delegation Tokens
+
+   A delegation made after the change does not need to be in the
+   manifest.  It shows this with the claim "dgr_epoch", an object that
+   maps a registry's "iss" value to the epoch at the time of delegation.
+   A token may name several registries.
+
+   Because an epoch is random, a previous owner cannot prepare tokens
+   for the next epoch in advance.
+
+5.5.  Request Binding
+
+   The resource derives an *action* from the request it received, using
+   its own configuration.  The action is an object with "power",
+   "amount", "unit", and "details". "details" holds every other field
+   that affects the result, such as who is paid.
+
+   *  The configuration MUST account for every field in the request.  If
+      the request has a field with no rule, the resource MUST refuse it.
+      Otherwise an agent could add a second payee that was never
+      checked.
+
+
+
+
+Sagiri                     Expires 3 July 2027                 [Page 11]
+
+Internet-Draft                  Delegrant                  December 2026
+
+
+   *  A missing, empty, or blank detail MUST be refused.
+
+   *  The resource MUST act on the values in the action and on no
+      others.
+
+   The caller proves possession of its key with a DPoP proof [RFC9449].
+   The proof carries the claim "dgr_act": SHA-256 of the action in the
+   canonical form of [RFC8785].  This binds the proof to the content of
+   the request as well as to its method and address.
+
+   The requirement for a complete mapping, and the treatment of blank
+   values, follow the same reasoning as the argument rules in
+   [I-D.chambers-agent-tool-gate].
+
+5.6.  HTTP Fields
+
+        +====================+====================================+
+        | Field              | Content                            |
+        +====================+====================================+
+        | Authorization,     | As in [RFC9449].  The access token |
+        | DPoP               | is DT_n                            |
+        +--------------------+------------------------------------+
+        | Delegrant-Lease    | The lease                          |
+        +--------------------+------------------------------------+
+        | Delegrant-Evidence | base64url of a JSON array with one |
+        |                    | entry for each token after DT_0,   |
+        |                    | either an inclusion proof or null  |
+        +--------------------+------------------------------------+
+        | Delegrant-Order    | An order, when one is needed       |
+        +--------------------+------------------------------------+
+
+                                  Table 4
+
+   The chain is carried as its own protocol specifies.  The examples and
+   test vectors use the WIMSE-Delegation-Chain field from
+   [I-D.ezell-wimse-delegation-interop-profile].
+
+   In the examples, a lease is about 780 bytes and evidence for one of
+   five disclosed helpers is about 210 bytes.  Evidence grows with the
+   logarithm of the number of disclosed helpers.  Deployments with long
+   chains need to check the header size limits of their proxies.
+
+6.  Optional Controls
+
+   The accountable party chooses these controls at acceptance, and the
+   lease carries the choice.  A resource that receives a lease with one
+   of them MUST enforce it.
+
+
+
+
+Sagiri                     Expires 3 July 2027                 [Page 12]
+
+Internet-Draft                  Delegrant                  December 2026
+
+
+6.1.  Orders
+
+   A blocked helper can ask an approved agent to act for it.  The
+   approved agent then sends an ordinary, correctly signed request.  If
+   an agent may use a power on its own decision, no check at the
+   resource can tell whether another agent asked: the resource receives
+   the same message either way.  This is a form of the confused deputy
+   problem [HARDY].
+
+   Preventing it requires evidence from outside the agent.  For a power
+   listed in "guard", each request also needs an *order* signed by a
+   named approver, who may be a person or a service.
+
+   The header parameter "typ" is "delegrant-order+jwt", and the header
+   contains the approver's public key in "jwk".
+
+    +==========+=====================================================+
+    | Claim    | Meaning                                             |
+    +==========+=====================================================+
+    | iss      | The approver                                        |
+    +----------+-----------------------------------------------------+
+    | sub      | The agent that may act.  Equals "client_id" in DT_n |
+    +----------+-----------------------------------------------------+
+    | aud      | The resource                                        |
+    +----------+-----------------------------------------------------+
+    | iat, exp | Validity. "exp" MUST be at most 24 hours ahead      |
+    +----------+-----------------------------------------------------+
+    | jti      | Unique identifier.  An order works once             |
+    +----------+-----------------------------------------------------+
+    | dgr      | Object with "epoch" and "act", the exact action     |
+    +----------+-----------------------------------------------------+
+
+                                 Table 5
+
+   The approver's key MUST NOT be the caller's key.  The approver SHOULD
+   be shown the whole action before signing.  An order does not help if
+   the approver is also deceived.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Sagiri                     Expires 3 July 2027                 [Page 13]
+
+Internet-Draft                  Delegrant                  December 2026
+
+
+   {
+     "alg": "EdDSA",
+     "typ": "delegrant-order+jwt",
+     "jwk": {
+       "crv": "Ed25519",
+       "kty": "OKP",
+       "x": "YCW87z2IsM1bdsDXn5-5LplqyUKOXAhLMublU6RlW7U"
+     }
+   }
+   .
+   {
+     "iss": "mailto:sam@corp.example",
+     "sub": "spiffe://corp.example/agent/invoice-matcher",
+     "aud": "https://pay.example",
+     "jti": "order-1",
+     "iat": 1799999940,
+     "exp": 1800000600,
+     "dgr": {
+       "act": {
+         "amount": 50000,
+         "details": {
+           "invoice": "INV-7731",
+           "payee": "ACME-0042"
+         },
+         "power": "payments.create",
+         "unit": "USD-cent"
+       },
+       "epoch": "UWBNsog5mKCwqe5tuBF5nw"
+     }
+   }
+
+         Figure 3: An order for one payment.  Header, then claims.
+
+6.2.  Live Powers
+
+   By default, old authority ends when the last lease issued under it
+   expires.  For a power listed in "live", the resource also asks the
+   registry on each request, at "status_uri", and sends a new nonce.
+   The response is a JWT with "typ" of "delegrant-status+jwt" and the
+   claims "iss", "sub", "aud", "exp" at most 60 seconds ahead, "nonce",
+   "authorization_details", and "dgr" with "epoch".
+
+   The resource MUST refuse the request if the epoch differs from the
+   lease, if the power or amount is no longer accepted, or if it has no
+   valid response.  A live power therefore stops as soon as the registry
+   records a change, and is unavailable while the registry cannot be
+   reached.  Section 8 explains why one power cannot have both
+   properties.
+
+
+
+Sagiri                     Expires 3 July 2027                 [Page 14]
+
+Internet-Draft                  Delegrant                  December 2026
+
+
+6.3.  Totals
+
+   A limit applies to each request, so a caller could repeat a request
+   that is within it.  An entry in "totals" sets the largest sum allowed
+   in any period of the given length.  The sum covers the main agent and
+   all its helpers, and continues across key replacement and a change of
+   owner.
+
+   The resource MUST check and record the amount in one atomic step,
+   together with the records for proofs and orders.  Resources that
+   share a total MUST share that record.
+
+6.4.  Key Replacement
+
+   A previous owner may have kept a copy of the agent's private key.
+   The new accountable party can ask for a new key.  The registry then
+   begins a new epoch, puts the new thumbprint in "cnf", and lists the
+   old one in "former".  The issuer of DT_0 issues a new DT_0 for the
+   new key.
+
+   Helpers that were disclosed still hold chains that start with the old
+   DT_0.  A chain that starts with a key in "former" is acceptable only
+   if it has at least one helper and DT_1 is in the manifest.  The epoch
+   in DT_1 is not enough, because someone with the old key could sign a
+   new token that names the current epoch.
+
+   As a result, disclosed helpers continue without any change, and the
+   old key can neither act nor create a usable delegation.  A copied
+   helper key is a separate case: its delegation is left out of the
+   manifest and replaced by a new one.
+
+7.  Verification
+
+   A resource MUST perform these steps in this order and stop at the
+   first failure.
+
+   1.  *Lease.* Check that a lease is present.  Check its "typ",
+       algorithm, and signature against the keys of a registry that this
+       resource trusts for itself.  Check that "dgr" is complete and has
+       no unknown member.  Check "aud".  Check that the lease length is
+       within local policy, that "nbf" has been reached, allowing for
+       clock error, and that the current time is before "exp".  A
+       resource MUST NOT extend "exp" to allow for clock error.
+
+   2.  *Chain.* Verify the chain and the DPoP proof as their own
+       protocols require.
+
+
+
+
+
+Sagiri                     Expires 3 July 2027                 [Page 15]
+
+Internet-Draft                  Delegrant                  December 2026
+
+
+   3.  *Agent.* Check that "client_id" in DT_0 equals "sub" in the
+       lease, and that the key of DT_0 matches "cnf".  If the key is in
+       "former", apply Section 6.4.
+
+   4.  *Disclosure.* For each token after DT_0, check that "dgr_epoch"
+       names the lease's epoch for this registry, or that the inclusion
+       proof is valid.  If neither holds, refuse.  The resource SHOULD
+       report the token to the registry, so that the accountable party
+       learns of the helper.
+
+   5.  *Action.* Derive the action and compare its hash with "dgr_act".
+
+   6.  *Limits.* Check that the power is in the lease, and that the
+       amount is within the limit in the lease and in every token of the
+       chain.  A token that does not grant the power fails this step.
+
+   7.  *Order.* If the power is guarded, verify the order.
+
+   8.  *Status.* If the power is live, check it with the registry.
+
+   9.  *Record.* In one atomic step, check that the proof and the order
+       have not been used and that the total is not exceeded, and record
+       all three.  If the record cannot be reached, refuse.
+
+   A failure at any step leaves nothing recorded.
+
+7.1.  Errors
+
+            +========+================================+======+
+            | Status | Reason                         | Step |
+            +========+================================+======+
+            | 401    | lease_required, lease_invalid, | 1    |
+            |        | lease_audience, lease_expired  |      |
+            +--------+--------------------------------+------+
+            | 401    | chain_invalid (or the chain    | 2    |
+            |        | protocol's own code)           |      |
+            +--------+--------------------------------+------+
+            | 403    | agent_mismatch                 | 3    |
+            +--------+--------------------------------+------+
+            | 403    | undisclosed                    | 4    |
+            +--------+--------------------------------+------+
+            | 403    | unmapped_field                 | 5    |
+            +--------+--------------------------------+------+
+            | 401    | action_mismatch                | 5    |
+            +--------+--------------------------------+------+
+            | 403    | not_accepted, over_limit       | 6    |
+            +--------+--------------------------------+------+
+            | 403    | order_required, order_invalid  | 7    |
+
+
+
+Sagiri                     Expires 3 July 2027                 [Page 16]
+
+Internet-Draft                  Delegrant                  December 2026
+
+
+            +--------+--------------------------------+------+
+            | 503    | status_unavailable             | 8    |
+            +--------+--------------------------------+------+
+            | 403    | superseded                     | 8    |
+            +--------+--------------------------------+------+
+            | 401    | replayed                       | 9    |
+            +--------+--------------------------------+------+
+            | 403    | order_used, total_exceeded     | 9    |
+            +--------+--------------------------------+------+
+            | 503    | record_unavailable             | 9    |
+            +--------+--------------------------------+------+
+            | 400    | malformed                      | Any  |
+            +--------+--------------------------------+------+
+
+                                 Table 6
+
+   Errors SHOULD use Problem Details [RFC9457].  A resource MUST log the
+   exact reason.  For "undisclosed", it SHOULD tell the caller only that
+   access was denied, so that a hidden helper does not learn that it has
+   been noticed.
+
+8.  Properties
+
+   Let L be the lease length and e the largest error of any clock.
+
+   *Bounded staleness.* If the epoch changes at true time t, no request
+   that relies on an earlier lease is accepted after t + L + 2e.  The
+   last earlier lease was issued no later than t, when the registry's
+   clock read at most t + e, so it expires by its own terms at t + e + L
+   or earlier.  A resource whose clock is behind by e accepts it for at
+   most e longer.  With L of 60 seconds and e of 5 seconds, the bound is
+   70 seconds.
+
+   *No hidden helpers.* If a request is accepted using a delegation made
+   before the current epoch, that delegation is in the manifest, unless
+   a signature was forged, a hash collision was found, or a 128-bit
+   random value was guessed.
+
+   *A tradeoff that cannot be avoided.* Suppose a resource keeps serving
+   an agent through any outage of length T without contacting the
+   registry.  Then old authority can last at least T after a change,
+   because during the outage the resource receives the same messages
+   whether or not the owner has changed.  Operators choose between the
+   two for each power, with the lease length and the "live" member.
+
+   The first two properties, and the statement that disclosed helpers
+   can resume, have been proved in the Coq proof assistant for a
+   symbolic model in which the attacker controls every agent.  The model
+
+
+
+Sagiri                     Expires 3 July 2027                 [Page 17]
+
+Internet-Draft                  Delegrant                  December 2026
+
+
+   assumes perfect signatures and hashes.  It does not cover the message
+   formats in this document, the optional controls, or any
+   implementation.
+
+9.  Conformance
+
+   There are 68 test vectors in one JSON file, "http/vectors.json" in
+   the repository named in the Implementation Status section.  Each
+   contains one or more complete requests, the resource's configuration,
+   the time, and the expected status and reason.  All keys are made from
+   published labels and are for tests only.
+
+   A conforming resource gives the expected result for every case.  The
+   vectors do not cover "record_unavailable", which depends on how a
+   resource stores its records.  The chain tokens in the vectors follow
+   the claim names in [I-D.asor-wimse-agent-delegation-chain], and the
+   power type in this document.
+
+9.1.  Accepted Requests
+
+     +========+===================================+==================+
+     | Case   | Situation                         | Result           |
+     +========+===================================+==================+
+     | DG-P01 | A disclosed helper resumes with   | 200 ok           |
+     |        | the key and token it already had  |                  |
+     +--------+-----------------------------------+------------------+
+     | DG-P02 | The agent itself acts, with no    | 200 ok           |
+     |        | helper                            |                  |
+     +--------+-----------------------------------+------------------+
+     | DG-P03 | A delegation made after the       | 200 ok           |
+     |        | change needs no evidence          |                  |
+     +--------+-----------------------------------+------------------+
+     | DG-P04 | Two levels of helpers, both       | 200 ok           |
+     |        | disclosed                         |                  |
+     +--------+-----------------------------------+------------------+
+     | DG-P05 | The agent's key was replaced; a   | 200 ok           |
+     |        | disclosed helper still works      |                  |
+     +--------+-----------------------------------+------------------+
+     | DG-P06 | The agent acts with its new key   | 200 ok           |
+     +--------+-----------------------------------+------------------+
+     | DG-P07 | A guarded power with a matching   | 200 ok           |
+     |        | order                             |                  |
+     +--------+-----------------------------------+------------------+
+     | DG-P08 | A live power confirmed by the     | 200 ok           |
+     |        | registry                          |                  |
+     +--------+-----------------------------------+------------------+
+     | DG-P09 | A manifest with a single entry    | 200 ok           |
+     |        | has an empty path                 |                  |
+
+
+
+Sagiri                     Expires 3 July 2027                 [Page 18]
+
+Internet-Draft                  Delegrant                  December 2026
+
+
+     +--------+-----------------------------------+------------------+
+     | DG-P10 | Total reached by an agent and its | 200 ok, then 200 |
+     |        | helper together, then refused     | ok, then 403     |
+     |        |                                   | total_exceeded   |
+     +--------+-----------------------------------+------------------+
+
+                                  Table 7
+
+9.2.  Refused Requests
+
+   +========+=====================================+====================+
+   | Case   | Situation                           | Result             |
+   +========+=====================================+====================+
+   | DG-N01 | No lease                            | 401 lease_required |
+   +--------+-------------------------------------+--------------------+
+   | DG-N02 | Lease signed by someone other than  | 401 lease_invalid  |
+   |        | the registry                        |                    |
+   +--------+-------------------------------------+--------------------+
+   | DG-N03 | Lease for another service           | 401 lease_audience |
+   +--------+-------------------------------------+--------------------+
+   | DG-N04 | Lease used at the moment it         | 401 lease_expired  |
+   |        | expires                             |                    |
+   +--------+-------------------------------------+--------------------+
+   | DG-N05 | Lease lasting longer than the       | 401 lease_invalid  |
+   |        | service allows                      |                    |
+   +--------+-------------------------------------+--------------------+
+   | DG-N06 | Lease with a restriction this       | 401 lease_invalid  |
+   |        | service does not know               |                    |
+   +--------+-------------------------------------+--------------------+
+   | DG-N07 | Lease of a different agent          | 403 agent_mismatch |
+   +--------+-------------------------------------+--------------------+
+   | DG-N10 | A helper the new owner was not      | 403 undisclosed    |
+   |        | shown                               |                    |
+   +--------+-------------------------------------+--------------------+
+   | DG-N11 | The same helper with evidence       | 403 undisclosed    |
+   |        | copied from a disclosed one         |                    |
+   +--------+-------------------------------------+--------------------+
+   | DG-N12 | A disclosed helper that sends no    | 403 undisclosed    |
+   |        | evidence                            |                    |
+   +--------+-------------------------------------+--------------------+
+   | DG-N13 | Evidence with the wrong position    | 403 undisclosed    |
+   +--------+-------------------------------------+--------------------+
+   | DG-N14 | Evidence with an extra step         | 403 undisclosed    |
+   +--------+-------------------------------------+--------------------+
+   | DG-N15 | Second-level helper not shown,      | 403 undisclosed    |
+   |        | first level shown                   |                    |
+   +--------+-------------------------------------+--------------------+
+   | DG-N16 | Nothing was disclosed               | 403 undisclosed    |
+
+
+
+Sagiri                     Expires 3 July 2027                 [Page 19]
+
+Internet-Draft                  Delegrant                  December 2026
+
+
+   +--------+-------------------------------------+--------------------+
+   | DG-N17 | The previous owner acts with the    | 403 agent_mismatch |
+   |        | replaced key                        |                    |
+   +--------+-------------------------------------+--------------------+
+   | DG-N18 | The replaced key signs a new        | 403 undisclosed    |
+   |        | delegation using the current epoch  |                    |
+   +--------+-------------------------------------+--------------------+
+   | DG-N20 | A stolen helper token used with     | 401 chain_invalid  |
+   |        | another key                         |                    |
+   +--------+-------------------------------------+--------------------+
+   | DG-N21 | Amount changed after signing        | 401                |
+   |        |                                     | action_mismatch    |
+   +--------+-------------------------------------+--------------------+
+   | DG-N22 | Body has a field that no rule       | 403 unmapped_field |
+   |        | covers                              |                    |
+   +--------+-------------------------------------+--------------------+
+   | DG-N23 | Blank payee                         | 403 unmapped_field |
+   +--------+-------------------------------------+--------------------+
+   | DG-N24 | Power the new owner did not accept  | 403 not_accepted   |
+   +--------+-------------------------------------+--------------------+
+   | DG-N25 | More than the new owner accepted    | 403 over_limit     |
+   +--------+-------------------------------------+--------------------+
+   | DG-N26 | More than the helper was given      | 403 over_limit     |
+   +--------+-------------------------------------+--------------------+
+   | DG-N27 | The same request sent twice         | 200 ok, then 401   |
+   |        |                                     | replayed           |
+   +--------+-------------------------------------+--------------------+
+   | DG-N28 | Proof made for another address      | 401 chain_invalid  |
+   +--------+-------------------------------------+--------------------+
+   | DG-N30 | A blocked helper persuades an       | 403 order_required |
+   |        | approved one, but there is no       |                    |
+   |        | order                               |                    |
+   +--------+-------------------------------------+--------------------+
+   | DG-N31 | Order signed by the blocked helper  | 403 order_invalid  |
+   +--------+-------------------------------------+--------------------+
+   | DG-N32 | The acting helper signs its own     | 403 order_invalid  |
+   |        | order                               |                    |
+   +--------+-------------------------------------+--------------------+
+   | DG-N33 | Order for another payee             | 403 order_invalid  |
+   +--------+-------------------------------------+--------------------+
+   | DG-N34 | Order for another helper            | 403 order_invalid  |
+   +--------+-------------------------------------+--------------------+
+   | DG-N35 | Order from before the change of     | 403 order_invalid  |
+   |        | owner                               |                    |
+   +--------+-------------------------------------+--------------------+
+   | DG-N36 | Order used twice                    | 200 ok, then 403   |
+   |        |                                     | order_used         |
+   +--------+-------------------------------------+--------------------+
+
+
+
+Sagiri                     Expires 3 July 2027                 [Page 20]
+
+Internet-Draft                  Delegrant                  December 2026
+
+
+   | DG-N37 | Live power, registry cannot be      | 503                |
+   |        | reached                             | status_unavailable |
+   +--------+-------------------------------------+--------------------+
+   | DG-N38 | Live power, owner has changed       | 403 superseded     |
+   |        | since the lease was issued          |                    |
+   +--------+-------------------------------------+--------------------+
+   | DG-N39 | Live power, old answer replayed     | 503                |
+   |        |                                     | status_unavailable |
+   +--------+-------------------------------------+--------------------+
+   | DG-N40 | Live power, the owner has           | 403 superseded     |
+   |        | withdrawn it                        |                    |
+   +--------+-------------------------------------+--------------------+
+   | DG-N41 | Live power, the answer has expired  | 503                |
+   |        |                                     | status_unavailable |
+   +--------+-------------------------------------+--------------------+
+   | DG-N42 | Live power, the answer is valid     | 503                |
+   |        | for too long                        | status_unavailable |
+   +--------+-------------------------------------+--------------------+
+   | DG-N43 | Live power, answer about another    | 503                |
+   |        | agent                               | status_unavailable |
+   +--------+-------------------------------------+--------------------+
+   | DG-N44 | Live power, answer for another      | 503                |
+   |        | service                             | status_unavailable |
+   +--------+-------------------------------------+--------------------+
+   | DG-N45 | Live power, answer signed by        | 503                |
+   |        | someone else                        | status_unavailable |
+   +--------+-------------------------------------+--------------------+
+   | DG-N46 | Live power, answer names another    | 503                |
+   |        | registry                            | status_unavailable |
+   +--------+-------------------------------------+--------------------+
+   | DG-N47 | Order for another service           | 403 order_invalid  |
+   +--------+-------------------------------------+--------------------+
+   | DG-N48 | Order that has expired              | 403 order_invalid  |
+   +--------+-------------------------------------+--------------------+
+   | DG-N49 | Order valid for more than 24 hours  | 403 order_invalid  |
+   +--------+-------------------------------------+--------------------+
+   | DG-N50 | Order with a member this service    | 403 order_invalid  |
+   |        | does not know                       |                    |
+   +--------+-------------------------------------+--------------------+
+   | DG-N60 | Disclosed delegation that has       | 401 chain_invalid  |
+   |        | expired                             |                    |
+   +--------+-------------------------------------+--------------------+
+   | DG-N61 | Delegation that outlives its        | 401 chain_invalid  |
+   |        | parent                              |                    |
+   +--------+-------------------------------------+--------------------+
+   | DG-N62 | Delegation for another service      | 401 chain_invalid  |
+   +--------+-------------------------------------+--------------------+
+   | DG-N63 | Delegation linked to a different    | 401 chain_invalid  |
+
+
+
+Sagiri                     Expires 3 July 2027                 [Page 21]
+
+Internet-Draft                  Delegrant                  December 2026
+
+
+   |        | parent                              |                    |
+   +--------+-------------------------------------+--------------------+
+   | DG-N64 | Delegation that changes the         | 401 chain_invalid  |
+   |        | principal                           |                    |
+   +--------+-------------------------------------+--------------------+
+   | DG-N65 | Delegation with the wrong depth     | 401 chain_invalid  |
+   +--------+-------------------------------------+--------------------+
+   | DG-N66 | Main token that claims to have a    | 401 chain_invalid  |
+   |        | parent                              |                    |
+   +--------+-------------------------------------+--------------------+
+   | DG-N67 | Proof that is too old               | 401 chain_invalid  |
+   +--------+-------------------------------------+--------------------+
+   | DG-N68 | Proof made for another token        | 401 chain_invalid  |
+   +--------+-------------------------------------+--------------------+
+   | DG-N69 | Proof made for another method       | 401 chain_invalid  |
+   +--------+-------------------------------------+--------------------+
+   | DG-N70 | Access token is not the last token  | 401 chain_invalid  |
+   |        | of the chain                        |                    |
+   +--------+-------------------------------------+--------------------+
+   | DG-N71 | Evidence list shorter than the      | 400 malformed      |
+   |        | chain                               |                    |
+   +--------+-------------------------------------+--------------------+
+
+                                  Table 8
+
+10.  Relationship to Other Work
+
+   *Delegation chains.* [I-D.asor-wimse-agent-delegation-chain] defines
+   how authority is passed and narrowed between agents, and
+   [I-D.ezell-wimse-delegation-interop-profile] defines how such chains
+   behave over HTTP, including single use and recovery.  Both treat a
+   chain as valid until it expires or is revoked.  This document adds a
+   condition for the period after the accountable party changes.  A
+   resource can use it with either.
+
+   *Execution gates.* [I-D.chambers-agent-tool-gate] specifies a
+   decision for one tool call against an authorization view that already
+   exists.  Delegrant could be one source of that view.
+
+   *Agent identity.* [I-D.ietf-wimse-aims] describes an identity
+   management system for agents and lists reasons to end an agent's
+   credentials.  The departure of an owner is not among them.
+
+   *Provisioning.* Extensions to the System for Cross-domain Identity
+   Management (SCIM) record who owns an agent
+   [I-D.wzdk-scim-agent-resource] and agent states such as suspended
+   [I-D.kushwaha-scim-agent-governance].  One vendor documents that
+   sponsorship of an agent can pass automatically to a departing
+
+
+
+Sagiri                     Expires 3 July 2027                 [Page 22]
+
+Internet-Draft                  Delegrant                  December 2026
+
+
+   sponsor's manager [ENTRA].  Recording a successor prevents an empty
+   field.  It does not show that the successor accepted what the agent
+   can do.  A registry could receive the change event from any of these
+   systems.
+
+   *Earlier descriptions.* A practitioner article describes an ownership
+   transfer in which the new owner accepts the agent's operating
+   envelope and reauthorizes each delegate [TRANSFER].  Short leases
+   that end the authority of a whole tree of agents have also been
+   described [HBHC].  What this document adds is the combination:
+   disclosed helpers resume with the tokens they already hold, and each
+   resource can check this by itself.
+
+11.  Implementation Status
+
+   This section describes the state of implementations at the time of
+   writing and is to be removed before publication as an RFC.
+
+   *  A Python verifier for the formats in this document, and a
+      generator for the test vectors.
+
+   *  A JavaScript verifier, written separately from the text of this
+      document.  It gives the expected result for all 68 vectors, as
+      does the Python verifier.  It does not detect repeated member
+      names in JSON.
+
+   *  An earlier Python implementation of the protocol with its own
+      encoding, including the registry, signed ownership changes, and a
+      shared record.  It includes the Coq proofs.
+
+   All were written by the author with the help of AI tools.  They are
+   research code.  There has been no independent implementation or
+   security review.  The code is at https://github.com/soumyasagiri/non-
+   human-identity-delegation.
+
+   In a test of the earlier implementation, 160 of 200 delegated agents
+   were disclosed.  All 160 resumed, and none of the 40 undisclosed
+   agents did.  In 2,000 trials with random clock errors, the longest
+   use of old authority was 69.99 seconds against the bound of 70.
+
+12.  Security Considerations
+
+   *Registry compromise.* Whoever controls a registry's signing key can
+   accept anything in its organization.  Registry keys need the same
+   protection as the keys of an authorization server.
+
+
+
+
+
+
+Sagiri                     Expires 3 July 2027                 [Page 23]
+
+Internet-Draft                  Delegrant                  December 2026
+
+
+   *False changes.* An attacker who can cause a false change of
+   accountability can stop agents.  Changes need strong authorization,
+   as Section 3 requires.
+
+   *Incomplete lists.* The protocol does not find undisclosed helpers.
+   It prevents their old delegations from working, and reveals those
+   that are tried.  A helper that stays silent stays unknown.
+
+   *Requests made for others.* Orders prevent a blocked helper from
+   using a guarded power through an approved agent.  For powers that are
+   not guarded, the risk remains.  This includes indirect requests, such
+   as instructions left in a shared file or ticket.
+
+   *Disclosure is not understanding.* The manifest shows what the
+   accountable party was shown.  It does not show that the party read
+   it.
+
+   *Replay.* DPoP limits a proof to one method and address.  A resource
+   that runs on several servers under one address MUST share the record
+   of used proofs, or a proof could be used once on each server.
+
+   *Clocks.* A resource whose clock is behind accepts old leases for
+   longer.  Operators need to monitor clock error, because the staleness
+   bound depends on it.
+
+   *Credentials for other systems.* An agent may hold passwords or keys
+   for systems that do not enforce this document.  They keep working
+   after a change and need separate replacement.
+
+   *Work in progress.* An action that another system has already
+   accepted may finish after a new epoch begins.
+
+   *Key confusion.* The "jwk" header in an order only identifies a key.
+   The resource MUST check its thumbprint against "guard" in the lease
+   before relying on it.
+
+13.  Privacy Considerations
+
+   A lease shows when an epoch began to be used, which can reveal that a
+   person has left or that a company is being sold before this is
+   public.  Leases SHOULD be sent only to the resources they are for,
+   and only over encrypted connections.
+
+   "size" and the length of an inclusion proof reveal how many helpers
+   were disclosed.  A registry can hide the exact number by adding
+   random entries.
+
+
+
+
+
+Sagiri                     Expires 3 July 2027                 [Page 24]
+
+Internet-Draft                  Delegrant                  December 2026
+
+
+   Records of who accepted which powers are personal data in many
+   places.  Access to them SHOULD be limited.
+
+14.  IANA Considerations
+
+   This document has no IANA actions.  The names below are provisional.
+   A later version would request registration of the media types
+   "application/delegrant-lease+jwt", "application/delegrant-order+jwt",
+   and "application/delegrant-status+jwt", the JWT claims "dgr",
+   "dgr_epoch", and "dgr_act", and the HTTP fields "Delegrant-Lease",
+   "Delegrant-Evidence", and "Delegrant-Order".
+
+15.  Open Questions
+
+   The author would welcome views on these points in particular:
+
+   1.  Should the lease be a separate object, as here, or a set of
+       claims in a token that the resource already receives?
+
+   2.  Should a registry announce a new epoch as a security event, and
+       if so, in which format?
+
+   3.  Is a Merkle tree worth its complexity for agents with few
+       helpers, or should a plain list of token hashes also be allowed?
+
+   4.  When two organizations share an agent during a sale, who should
+       operate each registry?
+
+16.  References
+
+16.1.  Normative References
+
+   [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
+              Requirement Levels", BCP 14, RFC 2119,
+              DOI 10.17487/RFC2119, March 1997,
+              <https://www.rfc-editor.org/info/rfc2119>.
+
+   [RFC4648]  Josefsson, S., "The Base16, Base32, and Base64 Data
+              Encodings", RFC 4648, DOI 10.17487/RFC4648, October 2006,
+              <https://www.rfc-editor.org/info/rfc4648>.
+
+   [RFC7493]  Bray, T., "The I-JSON Message Format", RFC 7493,
+              DOI 10.17487/RFC7493, March 2015,
+              <https://www.rfc-editor.org/info/rfc7493>.
+
+   [RFC7515]  Jones, M., Bradley, J., and N. Sakimura, "JSON Web
+              Signature (JWS)", RFC 7515, DOI 10.17487/RFC7515, May
+              2015, <https://www.rfc-editor.org/info/rfc7515>.
+
+
+
+Sagiri                     Expires 3 July 2027                 [Page 25]
+
+Internet-Draft                  Delegrant                  December 2026
+
+
+   [RFC7519]  Jones, M., Bradley, J., and N. Sakimura, "JSON Web Token
+              (JWT)", RFC 7519, DOI 10.17487/RFC7519, May 2015,
+              <https://www.rfc-editor.org/info/rfc7519>.
+
+   [RFC7638]  Jones, M. and N. Sakimura, "JSON Web Key (JWK)
+              Thumbprint", RFC 7638, DOI 10.17487/RFC7638, September
+              2015, <https://www.rfc-editor.org/info/rfc7638>.
+
+   [RFC7800]  Jones, M., Bradley, J., and H. Tschofenig, "Proof-of-
+              Possession Key Semantics for JSON Web Tokens (JWTs)",
+              RFC 7800, DOI 10.17487/RFC7800, April 2016,
+              <https://www.rfc-editor.org/info/rfc7800>.
+
+   [RFC8037]  Liusvaara, I., "CFRG Elliptic Curve Diffie-Hellman (ECDH)
+              and Signatures in JSON Object Signing and Encryption
+              (JOSE)", RFC 8037, DOI 10.17487/RFC8037, January 2017,
+              <https://www.rfc-editor.org/info/rfc8037>.
+
+   [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
+              2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
+              May 2017, <https://www.rfc-editor.org/info/rfc8174>.
+
+   [RFC8725]  Sheffer, Y., Hardt, D., and M. Jones, "JSON Web Token Best
+              Current Practices", BCP 225, RFC 8725,
+              DOI 10.17487/RFC8725, February 2020,
+              <https://www.rfc-editor.org/info/rfc8725>.
+
+   [RFC8785]  Rundgren, A., Jordan, B., and S. Erdtman, "JSON
+              Canonicalization Scheme (JCS)", RFC 8785,
+              DOI 10.17487/RFC8785, June 2020,
+              <https://www.rfc-editor.org/info/rfc8785>.
+
+   [RFC9162]  Laurie, B., Messeri, E., and R. Stradling, "Certificate
+              Transparency Version 2.0", RFC 9162, DOI 10.17487/RFC9162,
+              December 2021, <https://www.rfc-editor.org/info/rfc9162>.
+
+   [RFC9396]  Lodderstedt, T., Richer, J., and B. Campbell, "OAuth 2.0
+              Rich Authorization Requests", RFC 9396,
+              DOI 10.17487/RFC9396, May 2023,
+              <https://www.rfc-editor.org/info/rfc9396>.
+
+   [RFC9449]  Fett, D., Campbell, B., Bradley, J., Lodderstedt, T.,
+              Jones, M., and D. Waite, "OAuth 2.0 Demonstrating Proof of
+              Possession (DPoP)", RFC 9449, DOI 10.17487/RFC9449,
+              September 2023, <https://www.rfc-editor.org/info/rfc9449>.
+
+16.2.  Informative References
+
+
+
+
+Sagiri                     Expires 3 July 2027                 [Page 26]
+
+Internet-Draft                  Delegrant                  December 2026
+
+
+   [ENTRA]    Microsoft, "Manage agent identities in your organization",
+              2026, <https://learn.microsoft.com/en-us/entra/agent-id/
+              manage-agent-identities-admin>.
+
+   [HARDY]    Hardy, N., "The Confused Deputy (or why capabilities might
+              have been invented)", ACM SIGOPS Operating Systems Review,
+              Volume 22, Issue 4, October 1988.
+
+   [HBHC]     Deochake, S., "Heartbeat-Bound Hierarchical Credentials:
+              Cryptographic Revocation for AI Agent Swarms",
+              arXiv:2605.20704, May 2026,
+              <https://arxiv.org/abs/2605.20704>.
+
+   [I-D.asor-wimse-agent-delegation-chain]
+              Asor, R., "Verifiable Attenuated Delegation for AI Agent
+              Chains", Work in Progress, Internet-Draft, draft-asor-
+              wimse-agent-delegation-chain-03, October 2026,
+              <https://datatracker.ietf.org/doc/draft-asor-wimse-agent-
+              delegation-chain/>.
+
+   [I-D.chambers-agent-tool-gate]
+              Chambers, S., "Execution-Time Gate Decisions for Agent
+              Tool Calls", Work in Progress, Internet-Draft, draft-
+              chambers-agent-tool-gate-01, December 2026,
+              <https://datatracker.ietf.org/doc/draft-chambers-agent-
+              tool-gate/>.
+
+   [I-D.ezell-wimse-delegation-interop-profile]
+              Ezell, T. and M. Sergeev, "Interoperability Profile for
+              Cross-Runtime Agentic Delegation and Execution
+              Provenance", Work in Progress, Internet-Draft, draft-
+              ezell-wimse-delegation-interop-profile-02, December 2026,
+              <https://datatracker.ietf.org/doc/draft-ezell-wimse-
+              delegation-interop-profile/>.
+
+   [I-D.ietf-wimse-aims]
+              Kasselman, P., Lombardo, J., Rosomakho, Y., Campbell, B.,
+              Steele, N., and A. Parecki, "AI Identity Management
+              System", Work in Progress, Internet-Draft, draft-ietf-
+              wimse-aims-01, November 2026,
+              <https://datatracker.ietf.org/doc/draft-ietf-wimse-aims/>.
+
+   [I-D.kushwaha-scim-agent-governance]
+              Kushwaha, S., "SCIM Agent Governance Extension", Work in
+              Progress, Internet-Draft, draft-kushwaha-scim-agent-
+              governance-00, July 2026,
+              <https://datatracker.ietf.org/doc/draft-kushwaha-scim-
+              agent-governance/>.
+
+
+
+Sagiri                     Expires 3 July 2027                 [Page 27]
+
+Internet-Draft                  Delegrant                  December 2026
+
+
+   [I-D.wzdk-scim-agent-resource]
+              Wahl, M., Zollner, D., Dingle, P., and I. Kazzouzi, "AI
+              Agent Resource Extension for the System for Cross-domain
+              Identity Management (SCIM)", Work in Progress, Internet-
+              Draft, draft-wzdk-scim-agent-resource-00, June 2026,
+              <https://datatracker.ietf.org/doc/draft-wzdk-scim-agent-
+              resource/>.
+
+   [RFC9457]  Nottingham, M., Wilde, E., and S. Dalal, "Problem Details
+              for HTTP APIs", RFC 9457, DOI 10.17487/RFC9457, July 2023,
+              <https://www.rfc-editor.org/info/rfc9457>.
+
+   [TRANSFER] makeyouragent.ai, "Transfer AI Agent Ownership Without
+              Orphaned Workflows", October 2026,
+              <https://makeyouragent.ai/blog/ai-agent-ownership-
+              transfer-active-workflows>.
+
+Appendix A.  Laboratory Measurements
+
+   These measurements show why locking an account is not enough.  Each
+   combination of agent type and action was tried 10 times with new
+   accounts, using langflow-base 1.14.1 and Open WebUI 0.14.3 in
+   December 2026.
+
+    +=============================+===================+==============+
+    | Action by the administrator | Agent on Langflow | Agent on     |
+    |                             |                   | Open WebUI   |
+    +=============================+===================+==============+
+    | Nothing (control)           | Kept working (20  | Kept working |
+    |                             | of 20)            | (30 of 30)   |
+    +-----------------------------+-------------------+--------------+
+    | Reset the password          | Kept working (20  | Kept working |
+    |                             | of 20)            | (30 of 30)   |
+    +-----------------------------+-------------------+--------------+
+    | Sign out everywhere         | Not tested        | Kept working |
+    |                             |                   | (30 of 30)   |
+    +-----------------------------+-------------------+--------------+
+    | Switch the account off      | Stopped (20 of    | Stopped (30  |
+    |                             | 20)               | of 30)       |
+    +-----------------------------+-------------------+--------------+
+    | Archive the account         | Not tested        | Stopped (30  |
+    |                             |                   | of 30)       |
+    +-----------------------------+-------------------+--------------+
+    | Delete the account          | Stopped (20 of    | Stopped (30  |
+    |                             | 20)               | of 30)       |
+    +-----------------------------+-------------------+--------------+
+
+                                 Table 9
+
+
+
+Sagiri                     Expires 3 July 2027                 [Page 28]
+
+Internet-Draft                  Delegrant                  December 2026
+
+
+   Agents were scheduled jobs (Open WebUI only), webhooks, and scripts
+   with API keys.  Observation lasted 60 and 180 seconds respectively.
+   Some defaults were changed to enable these agents.  In one trial,
+   work accepted before deletion finished 3.7 seconds after it.  Two
+   platforms do not represent the industry.
+
+Appendix B.  Objections Considered
+
+   *"This will break the business."* Stopping a payroll agent can cause
+   harm.  The continuity list exists for that reason.  It makes the
+   choice deliberate and limited in time.
+
+   *"People will accept everything without reading."* Some will.  The
+   record then shows who accepted what, which is more than an inherited
+   name shows.
+
+   *"Access reviews already do this."* Periodic reviews look back at
+   access that continues by default.  This rule reverses the default at
+   the moment responsibility changes.
+
+   *"Revoke the old tokens instead."* Revocation works for the tokens
+   that are known.  This document addresses the ones that are not.
+
+   *"This is local policy, not interoperability."* Within one product
+   that may be true.  It stops being true when agents, identity systems,
+   and owners belong to different vendors or different companies.
+
+Appendix C.  Changes
+
+   *From -04 to -05:* Added message formats based on JWT and DPoP,
+   inclusion proofs based on RFC 9162, HTTP fields, an ordered
+   verification procedure, error codes, and test vectors.  Defined
+   Delegrant as a check beside existing delegation chains rather than a
+   separate chain.  Added orders, live powers, totals, and key
+   replacement.  Expanded the comparison with other work.
+
+   *Earlier versions:* Versions 00 to 02 were titled "Accepted
+   Accountability", and version 03 was titled "Non-Human Identity
+   Delegation".
+
+Acknowledgments
+
+   The rules on complete argument mapping and blank values were prompted
+   by a message from Sean Chambers to the WIMSE mailing list.  AI tools
+   were used to help develop the text, implementation, and proofs.  The
+   author is responsible for the content.  This is a personal
+   contribution and does not represent the views of Infoblox.
+
+
+
+
+Sagiri                     Expires 3 July 2027                 [Page 29]
+
+Internet-Draft                  Delegrant                  December 2026
+
+
+Author's Address
+
+   Soumya Sagiri
+   Infoblox Inc.
+   Seattle, WA
+   United States of America
+   Email: soumyasagiri@gmail.com
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Sagiri                     Expires 3 July 2027                 [Page 30]
