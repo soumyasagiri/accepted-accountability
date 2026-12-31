@@ -12,6 +12,8 @@ Delegrant is a set of rules for what happens to an AI agent when the person resp
 
 It is a protocol, not a product: a set of steps that different systems can agree to follow and build into their own software.
 
+**Want something to run today?** The [Delegrant tool](https://github.com/soumyasagiri/delegrant) applies the same rule to AI agents in your repositories, pipelines, and Kubernetes manifests.
+
 ## Try the live demo
 
 **[Open the interactive demo](https://soumyasagiri.github.io/non-human-identity-delegation/)**. It runs in the browser, on a phone or a computer, with nothing to install. Change the owner, choose a handover policy, and open any agent key to see why it is allowed or denied.
@@ -41,7 +43,7 @@ Maya, Sam, and the 200 helpers are a simulation. The first two designs are simpl
 1. **Stop.** When the owner changes, the agent's old access runs out, within 70 seconds in the test setup. A short list of urgent tasks can continue until a fixed time.
 2. **Show.** The new owner sees the agent's powers and a list of its helpers.
 3. **Approve.** The new owner accepts each power separately, with a limit for each use, such as "pay suppliers, up to $1,000 at a time". An optional total covers all uses together.
-4. **Resume.** Helpers on the list work again with the keys they already have. The others stay blocked.
+4. **Resume.** Helpers on the list can work again without new delegations. Replace any key that the previous owner could have copied. The others stay blocked.
 5. **Check.** Each service verifies this itself on each request, even when it cannot reach the main system.
 
 Shutting down a group of agents within a time limit has been done before (see Related work in `PAPER.md`). The contribution here is the restart: bringing back only what the new owner was shown and accepted.
@@ -62,14 +64,14 @@ These people are made up. They show who would meet this problem at work, and whi
 
 Delegrant does not define a new delegation chain. It is a check that works beside existing ones: it adds a signed record of what the new owner accepted. The [Internet-Draft](https://datatracker.ietf.org/doc/draft-sagiri-agent-accepted-accountability/) defines the messages, based on JSON Web Tokens (JWT) and Demonstrating Proof of Possession (DPoP), with the order of checks and the error codes.
 
-`http/` has 68 test cases and two verifiers for them, one in Python and one in JavaScript. Both give the expected result for every case. They are for testing the format, not for production.
+`http/` has 72 test cases and two verifiers for them, one in Python and one in JavaScript. Both give the expected result for every case. They are for testing the format, not for production.
 
     python3 http/run_vectors.py
     node http/verify.mjs
 
 ## Optional controls
 
-The owner chooses the first four when accepting an agent. Reports are always on. The company running the system sets up the last two. Each narrows a gap in the basic protocol, and each has a limit.
+The owner chooses the first five when accepting an agent. Reports are always on. The company running the system sets up the last two. Each narrows a gap in the basic protocol, and each has a limit.
 
 | Gap | Control | What still remains |
 |---|---|---|
@@ -77,6 +79,7 @@ The owner chooses the first four when accepting an agent. Reports are always on.
 | A blocked helper asks an approved one to act for it | **Orders.** The owner names people or services who must sign each use of a risky power. The order fixes the agent, power, amount, and details, and works once. Blank details are refused | Powers without this rule, and an approver who is tricked |
 | Access should end at once, not within 70 seconds | **Live powers.** Services confirm these with the registry on every use | Live powers stop working if the registry cannot be reached |
 | The previous owner kept a copy of the agent's key | **Key replacement.** The agent gets a new key. Helpers the owner was shown keep working, and the old key can no longer act or delegate | Copies of a helper's own key. Give that helper a new delegation instead |
+| An approved agent creates new helpers the owner never sees | **Closed list.** A new helper works only after the registry records it. Defined in the message formats (`http/`) and not in `protocol.py` | Each new helper needs a call to the registry |
 | Unlisted helpers | **Reports.** When an unlisted helper tries an old delegation, it is blocked and recorded for the owner | Helpers that never try |
 | One request used on two servers | **Shared record** of used requests, or a request that names its one server | The shared record needs a common database. Requests that name a server do not |
 | Someone else changes the owner | **Signed changes** (`office.py`). Two administrators must sign a transfer, only the new owner can accept, and every change goes into a log that shows later edits | Two dishonest administrators working together |
@@ -97,7 +100,7 @@ The owner chooses the first four when accepting an agent. Reports are always on.
 | Disclosed helpers can resume | Proved in Coq; tested |
 | Predictable epochs would be unsafe | Proved in Coq |
 | Signed requests, replay protection, continuity list, one-write company sale | Tested only |
-| Totals, orders, live powers, key replacement, reports, shared record, signed changes | Tested only |
+| Totals, orders, live powers, key replacement, closed list, reports, shared record, signed changes | Tested only |
 | The Python code matches the proved model | Not proved |
 
 Results from the latest version, which you can repeat with the commands below:
@@ -135,7 +138,7 @@ To check the proofs, install Coq 8.18, go to `proofs/`, and run `coqc Accountabi
 - `http/`: message formats from the Internet-Draft, test cases, and two verifiers
 - `stress.py`: altered messages and deliberate breaks
 - `proofs/`: Coq model and proofs
-- `draft/`: individual Internet-Draft, not an adopted standard. Version 05 is the latest. All versions are on the IETF site.
+- `draft/`: individual Internet-Draft, not an adopted standard. Version 06 is the newest here. Posted versions are on the IETF site.
 
 ## Contributing
 

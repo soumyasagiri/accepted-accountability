@@ -53,6 +53,8 @@ It uses STRIDE: spoofing, tampering, repudiation, information disclosure, denial
 | Elevation of privilege | An approver is tricked into signing an order | None. The order shows the agent, power, amount, and details | **Not covered** |
 | Elevation of privilege | Old access is used in the seconds before it runs out | Live powers are confirmed online for each use | Tested, if turned on |
 | Elevation of privilege | Two administrators work together dishonestly | None. The log shows who signed | **Not covered** |
+| Elevation of privilege | The previous owner kept a copy of a helper's key, and that helper is approved | Replace the helper's key and delegation | **Open** until replaced |
+| Elevation of privilege | An approved agent creates helpers the new owner never sees | Closed list, in the message formats | Tested in `http/`, if turned on |
 | Elevation of privilege | The previous owner kept a copy of an agent's key | Key replacement at acceptance | Tested, if turned on |
 
 ## Before using this design in a real system
