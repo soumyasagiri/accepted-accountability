@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Soumya Sagiri
+# SPDX-License-Identifier: Apache-2.0
+# Source: https://github.com/soumyasagiri/non-human-identity-delegation
 """Delegrant over HTTP: verifier for the message formats in the Internet-Draft. Research code, not for production.
 
 Chain checks here are the small subset needed to test Delegrant. A real service uses a full chain verifier.

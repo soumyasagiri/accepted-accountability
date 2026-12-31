@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Soumya Sagiri
+# SPDX-License-Identifier: Apache-2.0
+# Source: https://github.com/soumyasagiri/non-human-identity-delegation
 """Checks wire.py against every case in vectors.json. Usage: python3 run_vectors.py"""
 
 import json, os, sys

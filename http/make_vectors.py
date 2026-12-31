@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Soumya Sagiri
+# SPDX-License-Identifier: Apache-2.0
+# Source: https://github.com/soumyasagiri/non-human-identity-delegation
 """Writes vectors.json. Usage: python3 make_vectors.py. All keys are made from fixed labels, for tests only."""
 
 import copy, json, os
