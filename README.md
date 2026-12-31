@@ -58,6 +58,15 @@ These people are made up. They show who would meet this problem at work, and whi
 | **Luis**, runs the DNS (Domain Name System) service that agents update | His service must decide on each request, even when it cannot reach the identity system. | Each request carries what his service needs to check it locally. | Keep the service's clock accurate and run the check on every request. |
 | **Elena**, security lead at a company buying another | The seller's agents arrive with the sale, and the seller's list may be incomplete. | One change stops the powers of all the seller's agents, apart from any named to continue. Unlisted helpers cannot use their old delegations. | Replace any agent key the seller may have copied. |
 
+## Message formats
+
+Delegrant does not define a new delegation chain. It is a check that works beside existing ones: it adds a signed record of what the new owner accepted. The [Internet-Draft](https://datatracker.ietf.org/doc/draft-sagiri-agent-accepted-accountability/) defines the messages, based on JSON Web Tokens (JWT) and Demonstrating Proof of Possession (DPoP), with the order of checks and the error codes.
+
+`http/` has 68 test cases and two verifiers for them, one in Python and one in JavaScript. Both give the expected result for every case. They are for testing the format, not for production.
+
+    python3 http/run_vectors.py
+    node http/verify.mjs
+
 ## Optional controls
 
 The owner chooses the first four when accepting an agent. Reports are always on. The company running the system sets up the last two. Each narrows a gap in the basic protocol, and each has a limit.
@@ -121,11 +130,12 @@ To check the proofs, install Coq 8.18, go to `proofs/`, and run `coqc Accountabi
 - `handover.png`: the diagram above
 - `PAPER.md`: protocol, theorems, measurements, limitations, related work
 - `THREAT_MODEL.md`: threats, defenses, tests, and what a deployment must add
-- `protocol.py`: reference implementation
+- `protocol.py`: reference implementation of the protocol, with its own simpler encoding
 - `office.py`: signed ownership changes and the change log
+- `http/`: message formats from the Internet-Draft, test cases, and two verifiers
 - `stress.py`: altered messages and deliberate breaks
 - `proofs/`: Coq model and proofs
-- `draft/`: latest version of the individual Internet-Draft, not an adopted standard. Earlier versions are on the IETF site.
+- `draft/`: individual Internet-Draft, not an adopted standard. Version 05 is the latest. All versions are on the IETF site.
 
 ## Contributing
 
