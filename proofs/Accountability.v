@@ -1,4 +1,4 @@
-(* Non-Human Identity Delegation: machine-checked safety of the delegation protocol.
+(* Delegrant: machine-checked safety of the delegation protocol.
    Symbolic model. Signatures are perfect: a signed object exists only if a step created it.
    A manifest is modelled as the list it commits to (a perfect hash).
    The attacker controls every agent: step_link lets anyone sign any delegation at any time. *)
