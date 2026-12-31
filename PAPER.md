@@ -1,6 +1,6 @@
 # Delegrant: Selective Re-authorization of AI Agent Delegation Trees After a Change of Owner
 
-**Technical report, version 0.7.** Not peer reviewed. Versions up to 0.4 were titled *Accepted Accountability*. Code, tests, and data are in this repository.
+**Technical report, version 0.8.** Not peer reviewed. Versions up to 0.4 were titled *Accepted Accountability*. Code, tests, and data are in this repository.
 
 ## Abstract
 
@@ -48,6 +48,22 @@ The attacker may keep every old lease and link, run hidden helpers, replay and r
 
 **Sale of a company.** The registry replaces one organization-wide epoch. Every agent record becomes stale when next read, so the change is a single write.
 
+### Optional controls
+
+The accountable party chooses the first three at acceptance, and the signed lease carries the choice. The others are set up by the operator or always on. They are tested, not part of the Coq model.
+
+**Orders.** For a guarded power, the lease names a set of approver keys. A request also needs `Sign_approver(organization, epoch, acting agent, power, maximum, details, expiry, nonce)`, where the approver is not the acting agent. An order works once. This limits the confused deputy problem [11]: a blocked helper can still ask, but it cannot produce the order. Guarded powers cannot be put on a continuity list.
+
+**Live powers.** For a live power, the resource also asks the registry for the current epoch and limit, and refuses if there is no answer. Such a power stops as soon as the registry records the change, and is unavailable during an outage. Theorem 5 says that a single power cannot have both properties, so the choice is made per power.
+
+**Key replacement.** The registry can move an agent to a new key and draw a new epoch. The lease lists the agent's earlier keys. A link signed by an earlier key is accepted only with a membership proof against *M*, never by epoch. Disclosed helpers therefore continue without change, while a copy of the old key can neither act nor make a usable link. This removes assumption A4 for the main agent.
+
+**Reports.** When a resource refuses an undisclosed link whose signature is valid, it records the helper. The registry removes any that were disclosed and reports the rest.
+
+**Shared record.** Used requests and orders can be kept in a common database. Alternatively, a request can name the one server it is for, which needs no network.
+
+**Signed changes.** Ownership changes need signatures from two administrators, not counting the person receiving the agent. Acceptance needs the accountable party's signature and names the epoch. Accepted commands form a hash chain with a signed head.
+
 ## 4. Properties
 
 Theorems 1 to 5 are checked in Coq in a symbolic model where signatures and hashes are perfect (`proofs/`). Two more results are checked there: disclosed helpers can always resume (Theorem 6), and epochs that can be guessed make the protocol unsafe (Theorem 7). The arguments below are for human readers. The probability in Theorem 2 is not part of the checked model.
@@ -64,6 +80,9 @@ Theorems 1 to 5 are checked in Coq in a symbolic model where signatures and hash
 
 **Theorem 5 (an unavoidable tradeoff).** Suppose a resource keeps serving a valid agent through any outage of length *T*, with no contact with the registry. Then stale authority can last at least *T*.
 *Proof.* Compare two runs with an outage starting at *t*. In one, nothing changes. In the other, the owner changes at *t*. The resource sees the same messages in both, so it behaves the same way. It must serve the agent until *t + T* in the first run, and therefore does so in the second. ∎
+
+**Observation (requests made for others).** Suppose an approved agent may use a power on its own decision. Then no check at the resource can tell whether a blocked agent asked for the action.
+*Argument.* In one run the approved agent decides alone. In the other, a blocked agent asks and it agrees. It sends the same signed message in both, so the resource answers the same way. Preventing this requires evidence from outside the agent, which is what an order provides. ∎
 
 Together, Theorems 1 and 5 show that a longer lease buys tolerance of outages at the price of slower shutdown. The operator has to choose.
 
@@ -89,26 +108,26 @@ The first two are our own simplified comparison designs, not implementations of 
 
 | Helpers deep | New links | Old links, 1,000 disclosed |
 |---|---|---|
-| 1 | 0.38 ms, 1.0 kB | 0.40 ms, 1.8 kB |
-| 4 | 0.77 ms, 2.2 kB | 0.82 ms, 5.2 kB |
-| 8 | 1.27 ms, 3.8 kB | 1.40 ms, 9.8 kB |
+| 1 | 0.35 ms, 1.0 kB | 0.36 ms, 1.8 kB |
+| 4 | 0.67 ms, 2.2 kB | 0.76 ms, 5.3 kB |
+| 8 | 1.19 ms, 3.9 kB | 1.29 ms, 9.9 kB |
 
 **Sale.** One write took under 5 microseconds with 100, 1,000, and 10,000 agents, and left none with usable powers. This measures memory, not a replicated database.
 
-**Ablation.** Eleven attacks are each refused for the expected reason. Removing any one check lets the matching attack succeed.
+**Ablation.** Fourteen attacks are each refused for the expected reason. Removing any one check lets the matching attack succeed.
 
 ## 6. Limitations
 
-- **Cooperating helpers.** A hidden helper can still ask a disclosed one to act for it, directly or by leaving instructions in a shared file, ticket, or record that a disclosed helper reads later. The protocol controls keys, not behavior.
+- **Cooperating helpers.** A hidden helper can still ask a disclosed one to act for it, directly or by leaving instructions in a shared file, ticket, or record. Orders close this for guarded powers, unless the approver is also misled. Unguarded powers remain open.
 - **Simulation only.** The helpers in the evaluation are simulated. Nothing here measures how often the problem occurs in deployed systems.
-- **Copied keys.** If A4 fails, a seller holding an agent's key is that agent. Protected hardware or key replacement is needed.
+- **Copied keys.** A copied agent key works until it is replaced, and copying cannot be detected. A copied helper key needs a new delegation.
 - **Disclosure is not understanding.** The manifest shows what the new owner was told, not that they read it.
 - **Work in progress.** Requests accepted before the change may finish later in other systems.
 - **Trust in registries.** A compromised registry can issue any lease for its own organization.
 - **Privacy.** Membership proofs reveal the approximate number of disclosed links.
-- **Gap between proof and code.** The proofs cover a model, not `protocol.py` itself. They leave out signed requests, replay protection, the continuity list, and the single-write company sale, which are covered by tests only.
-- **Replay across servers.** Each verifier remembers recent requests in its own memory. The same request can succeed once on each server, or again after a restart, until it is about 30 seconds old. Deployments with several servers need a shared record of recent requests.
-- **Access to the registry.** The code does not authenticate who calls the registry. Anyone who can call it can change an owner, so a deployment must add sign-in, authorization, and an audit log. `THREAT_MODEL.md` lists these and other threats.
+- **Gap between proof and code.** The proofs cover a model, not `protocol.py` itself. They leave out signed requests, replay protection, the continuity list, the single-write company sale, and the optional controls, which are covered by tests only.
+- **Replay across servers.** The default record of used requests is kept in one server's memory. Deployments with several servers must turn on the shared record or name a server in each request.
+- **Access to the registry.** `office.py` checks signatures on changes, but the registry behind it is an ordinary object in the same program. A deployment must make the office the only way in, protect the keys, and store the log elsewhere.
 - **Maturity.** This is single-process research code. It has had no independent security review.
 
 ## 7. Related work
@@ -131,3 +150,4 @@ Those systems address how authority ends. This report addresses how it *restarts
 8. *Transfer AI Agent Ownership Without Orphaned Workflows*, makeyouragent.ai, October 2026. https://makeyouragent.ai/blog/ai-agent-ownership-transfer-active-workflows
 9. X. Muruaga, *Bounded Agents: Delegation Security for Multi-Agent AI Systems*, arXiv:2608.15888, 2026.
 10. *Succession Receipts: Portable Signed Evidence of Authority Succession Between Autonomous Agents*, Internet-Draft draft-sabey-succession-receipts-02, 2026.
+11. N. Hardy, *The Confused Deputy (or why capabilities might have been invented)*, ACM SIGOPS Operating Systems Review, 1988.

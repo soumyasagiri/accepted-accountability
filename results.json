@@ -26,72 +26,72 @@
   {
    "helpers_deep": 0,
    "manifest": 0,
-   "ms_median": 0.25,
-   "bytes": 563
+   "ms_median": 0.23,
+   "bytes": 627
   },
   {
    "helpers_deep": 1,
    "manifest": 0,
-   "ms_median": 0.38,
-   "bytes": 965
+   "ms_median": 0.35,
+   "bytes": 1029
   },
   {
    "helpers_deep": 1,
    "manifest": 1000,
-   "ms_median": 0.4,
-   "bytes": 1775
+   "ms_median": 0.36,
+   "bytes": 1839
   },
   {
    "helpers_deep": 2,
    "manifest": 0,
-   "ms_median": 0.51,
-   "bytes": 1371
+   "ms_median": 0.47,
+   "bytes": 1435
   },
   {
    "helpers_deep": 2,
    "manifest": 1000,
-   "ms_median": 0.55,
-   "bytes": 2927
+   "ms_median": 0.5,
+   "bytes": 2991
   },
   {
    "helpers_deep": 4,
    "manifest": 0,
-   "ms_median": 0.77,
-   "bytes": 2183
+   "ms_median": 0.67,
+   "bytes": 2247
   },
   {
    "helpers_deep": 4,
    "manifest": 1000,
-   "ms_median": 0.82,
-   "bytes": 5231
+   "ms_median": 0.76,
+   "bytes": 5295
   },
   {
    "helpers_deep": 8,
    "manifest": 0,
-   "ms_median": 1.27,
-   "bytes": 3807
+   "ms_median": 1.19,
+   "bytes": 3871
   },
   {
    "helpers_deep": 8,
    "manifest": 1000,
-   "ms_median": 1.4,
-   "bytes": 9839
+   "ms_median": 1.29,
+   "bytes": 9903
   }
  ],
  "sale": [
   {
    "agents": 100,
-   "microseconds": 3.6,
+   "microseconds": 3.1,
    "still_powered": 0
   },
   {
    "agents": 1000,
-   "microseconds": 2.6,
+   "microseconds": 2.1,
    "still_powered": 0
   },
   {
    "agents": 10000,
-   "microseconds": 1.8,
+   "microseconds": 1.5,
    "still_powered": 0
   }
  ]

@@ -97,7 +97,7 @@ def speed():
             for q in qs:
                 t = time.perf_counter()
                 assert V.check(L, ls, pf, q, 0) == "ok"
-                V.seen.clear()
+                V.used.used.clear()
                 ts.append((time.perf_counter() - t) * 1e3)
             out.append(
                 dict(

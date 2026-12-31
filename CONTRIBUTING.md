@@ -7,7 +7,7 @@ Counterexamples are the most useful contribution: a case where an old key still 
 **To change the code,** open a pull request that includes a test. Before sending it, run:
 
     pip install -r requirements.txt
-    python3 -m unittest test_protocol
+    python3 -m unittest test_protocol test_controls
     python3 model.py
 
 If the change affects the protocol itself, say which statement in `PAPER.md` or theorem in `proofs/Accountability.v` it touches.

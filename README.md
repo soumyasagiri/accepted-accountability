@@ -58,13 +58,25 @@ These people are made up. They show who would meet this problem at work, and whi
 | **Luis**, runs the DNS (Domain Name System) service that agents update | His service must decide on each request, even when it cannot reach the identity system. | Each request carries what his service needs to check it locally. | Keep the service's clock accurate and run the check on every request. |
 | **Elena**, security lead at a company buying another | The seller's agents arrive with the sale, and the seller's list may be incomplete. | One change stops the powers of all the seller's agents, apart from any named to continue. Unlisted helpers cannot use their old delegations. | Replace any agent key the seller may have copied. |
 
-## What it does not do
+## Optional controls
 
-- It does not discover hidden agents. It stops their old keys from working.
-- It does not stop a hidden agent from asking an approved one to act for it.
-- It cannot shut everything down instantly if services must also keep working through an outage. No offline design can; `PAPER.md` proves it.
-- It does not control who may call the registry, and it remembers recent requests on one server only. A deployment must add both; see `THREAT_MODEL.md`.
-- It does not help if the previous owner kept a copy of an agent's private key. That key must be replaced.
+The owner chooses the first three when accepting an agent. Reports are always on. The company running the system sets up the last two. Each narrows a gap in the basic protocol, and each has a limit.
+
+| Gap | Control | What still remains |
+|---|---|---|
+| A blocked helper asks an approved one to act for it | **Orders.** The owner names people or services who must sign each use of a risky power. The order fixes the agent, power, amount, and details, and works once | Powers without this rule, and an approver who is tricked |
+| Access should end at once, not within 70 seconds | **Live powers.** Services confirm these with the registry on every use | Live powers stop working if the registry cannot be reached |
+| The previous owner kept a copy of the agent's key | **Key replacement.** The agent gets a new key. Helpers the owner was shown keep working, and the old key can no longer act or delegate | Copies of a helper's own key. Give that helper a new delegation instead |
+| Unlisted helpers | **Reports.** When an unlisted helper tries an old delegation, it is blocked and recorded for the owner | Helpers that never try |
+| One request used on two servers | **Shared record** of used requests, or a request that names its one server | The shared record needs a common database. Requests that name a server do not |
+| Someone else changes the owner | **Signed changes** (`office.py`). Two administrators must sign a transfer, only the new owner can accept, and every change goes into a log that shows later edits | Two dishonest administrators working together |
+
+## What it cannot do
+
+- **Find a hidden agent that stays silent.** Its old keys stay blocked, but the owner will not hear about it.
+- **Stop an approved agent from misusing a power it may use alone.** The service sees the same request whether or not a blocked agent asked for it. Orders are the answer for risky powers.
+- **Stop access at once and also keep working through an outage.** `PAPER.md` proves that no design can do both for the same power. An owner can choose for each one.
+- **Know that a key was copied.** Replace it whenever the previous owner could have had it.
 
 ## What has been checked
 
@@ -75,6 +87,7 @@ These people are made up. They show who would meet this problem at work, and whi
 | Disclosed helpers can resume | Proved in Coq; tested |
 | Predictable epochs would be unsafe | Proved in Coq |
 | Signed requests, replay protection, continuity list, one-write company sale | Tested only |
+| Orders, live powers, key replacement, reports, shared record, signed changes | Tested only |
 | The Python code matches the proved model | Not proved |
 
 ## Run it
@@ -82,11 +95,11 @@ These people are made up. They show who would meet this problem at work, and whi
 Python 3 is required.
 
     pip install -r requirements.txt
-    python3 -m unittest test_protocol
+    python3 -m unittest test_protocol test_controls
     python3 experiment.py
     python3 model.py
 
-The first command runs eleven attacks, then removes each defense in turn and confirms that its attack succeeds. The second repeats the measurements in the paper. The third checks a simplified version of the rule on every sequence of up to five events.
+The first command runs 14 attacks, then removes each defense in turn and confirms that its attack succeeds. It also tests the optional controls. The second repeats the measurements in the paper. The third checks a simplified version of the rule on every sequence of up to five events.
 
 To check the proofs, install Coq 8.18, go to `proofs/`, and run `coqc Accountability.v`.
 
@@ -97,6 +110,7 @@ To check the proofs, install Coq 8.18, go to `proofs/`, and run `coqc Accountabi
 - `PAPER.md`: protocol, theorems, measurements, limitations, related work
 - `THREAT_MODEL.md`: threats, defenses, tests, and what a deployment must add
 - `protocol.py`: reference implementation
+- `office.py`: signed ownership changes and the change log
 - `proofs/`: Coq model and proofs
 - `draft/`: latest version of the individual Internet-Draft, not an adopted standard. Earlier versions are on the IETF site.
 

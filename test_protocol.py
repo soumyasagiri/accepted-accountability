@@ -1,5 +1,7 @@
 import unittest
 from protocol import (
+    MAX_PATH,
+    node,
     MAX_LINKS,
     H,
     Key,
@@ -72,7 +74,14 @@ def attacks(skip=()):
     go("request time", V, L, [], [], rq(a, t=T - 31, nonce="old"))
     V.check(L, [], [], rq(a, nonce="twice"), T)
     go("replay", V, L, [], [], rq(a, nonce="twice"))
+    go("server", V, L, [], [], request(a, "buyer", "read", 1, "s", T, to="other server"))
+    R.accept(a.id, "maya", {"pay": 50000}, guard={"pay": [evil.id]})
+    go("order", V, R.issue(a.id, T), [], [], rq(a, "pay", 5, nonce="o"))
+    R.accept(a.id, "maya", {"pay": 50000}, live=["pay"])
+    live = R.issue(a.id, T)
+    V.ask = R.current
     R.change_owner(a.id, "sam")
+    go("live", V, live, [], [], rq(a, "pay", 5, nonce="live"))
     R.accept(a.id, "sam", {"read": 100}, disclosed=[l1])
     L2 = R.issue(a.id, T)
     go("undisclosed", V, L2, [l2], [R.proof(a.id, l1)], rq(hid, nonce="hid"))
@@ -216,7 +225,11 @@ class T(unittest.TestCase):
             self.assertFalse(included(H(b"no"), prove(r, xs[0]), root(r)))
         path = prove(r, xs[0])
         self.assertFalse(included(xs[0], [["x", path[0][1]]] + path[1:], root(r)))
-        self.assertFalse(included(xs[0], path * 20, root(r)))
+        x, long = xs[0], []
+        for _ in range(MAX_PATH + 1):  # a correct proof that is too long
+            long.append(["R", xs[1].hex()])
+            x = node(x, xs[1])
+        self.assertFalse(included(xs[0], long, x.hex()))
         self.assertFalse(included(xs[0], {}, xs[0].hex()))
         self.assertFalse(included(H(b"x"), [], ""))
 
