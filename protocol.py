@@ -19,6 +19,17 @@ MAX_LINKS, MAX_PATH = 32, 64  # bound the work a single request can cause
 MAX_ORDER = 86400  # longest life of an order, in seconds
 MAX_FOUND = 10000  # most undisclosed helpers to report
 
+# A message with any other field is refused: a check cannot protect a field that it does not know about.
+FIELDS = {
+    k: set(v.split())
+    for k, v in dict(
+        lease="org agent epoch powers manifest guard live totals was nbf exp",
+        link="parent child powers epochs exp",
+        request="org power amount nonce time to detail",
+        order="org epoch actor power most exp detail by nonce",
+    ).items()
+}
+
 
 def enc(kind, body):
     # kind separates message types; NaN and infinity are refused because every comparison with NaN is false
@@ -110,7 +121,7 @@ class Registry:
             {},
         )
 
-    def _start(self, a, party, keep, org, was=(), live=()):
+    def _start(self, a, party, keep, org, was=(), live=(), totals=()):
         """keep = (powers, disclosed links, until): the continuity list."""
         powers, links, until = keep or ({}, (), 0)
         self.agents[a] = dict(
@@ -122,6 +133,7 @@ class Registry:
             until=until,
             guard={},  # power -> keys that may order its use
             live=list(live),  # powers that need an online check
+            totals=dict(totals),  # power -> [most, seconds], counted over every helper
             was=list(was),  # earlier keys of this agent, replaced since
         )
 
@@ -129,7 +141,13 @@ class Registry:
         r = self.agents[a]
         if r["org"] != self.org_epoch:
             self._start(
-                a, None, self._within(r, self.keep.get(a)), self.org_epoch, r["was"], r["live"]
+                a,
+                None,
+                self._within(r, self.keep.get(a)),
+                self.org_epoch,
+                r["was"],
+                r["live"],
+                r["totals"],
             )
         return self.agents[a]
 
@@ -152,7 +170,9 @@ class Registry:
 
     def change_owner(self, agent, party, keep=None):
         r = self._now(agent)
-        self._start(agent, party, self._within(r, keep), self.org_epoch, r["was"], r["live"])
+        self._start(
+            agent, party, self._within(r, keep), self.org_epoch, r["was"], r["live"], r["totals"]
+        )
 
     def change_of_control(self, keep=None):
         self.org_epoch, self.keep = fresh(), keep or {}  # one write, however many agents exist
@@ -163,11 +183,14 @@ class Registry:
             raise PermissionError("this agent already has an accountable party")
         r["party"] = party
 
-    def accept(self, agent, party, powers, disclosed=(), guard=None, live=(), new_key=None):
+    def accept(
+        self, agent, party, powers, disclosed=(), guard=None, live=(), new_key=None, totals=None
+    ):
         """
         guard    {power: [keys]}: each use of that power also needs an order signed by one of those keys
         live     powers that every service must confirm online, so that they stop at once
         new_key  replaces the agent's key, in case the previous owner kept a copy
+        totals   {power: [most, seconds]}: the most that may be used in any period of that length
         """
         r = self._now(agent)
         if party is None or party != r["party"]:
@@ -180,6 +203,7 @@ class Registry:
             until=float("inf"),
             guard={p: list(by) for p, by in (guard or {}).items()},
             live=list(live),
+            totals={p: [most, period] for p, (most, period) in (totals or {}).items()},
         )
         if new_key is not None:
             r.update(epoch=fresh(), was=r["was"] + [agent])
@@ -211,6 +235,7 @@ class Registry:
                 manifest=root(r["rows"]),
                 guard=r["guard"],
                 live=r["live"],
+                totals=r["totals"],
                 was=r["was"],
                 nbf=clock,
                 exp=min(clock + self.lease, r["until"]) if live else clock + self.lease,
@@ -242,15 +267,26 @@ class Memory:
     """Remembers what has been used, on one server, until it restarts."""
 
     def __init__(self):
-        self.used, self.lock = {}, threading.Lock()
+        self.used, self.spent, self.lock = {}, {}, threading.Lock()
 
-    def add(self, key, now, until):  # True only the first time; checking and saving are one step
+    def use(self, now, once, spend=None):
+        """
+        once   {key: time after which it can be forgotten}; each key works a single time
+        spend  (key, amount, most, seconds), or None
+        Returns 'ok', 'replay' or 'total'. Everything is recorded together, or nothing is.
+        """
         with self.lock:
             self.used = {k: t for k, t in self.used.items() if t >= now}
-            if key in self.used:
-                return False
-            self.used[key] = until
-            return True
+            if any(k in self.used for k in once):
+                return "replay"
+            if spend:
+                key, amount, most, period = spend
+                past = [(t, x) for t, x in self.spent.get(key, []) if t > now - period]
+                if not sum(x for _, x in past) + amount <= most:
+                    return "total"
+                self.spent[key] = past + [(now, amount)]
+            self.used.update(once)
+            return "ok"
 
 
 class Shared:
@@ -258,24 +294,44 @@ class Shared:
 
     def __init__(self, path):
         self.path = path
-        with self._open() as db:
-            db.execute("CREATE TABLE IF NOT EXISTS used (key TEXT PRIMARY KEY, until REAL)")
+        db = self._open()
+        db.execute("CREATE TABLE IF NOT EXISTS used (key TEXT PRIMARY KEY, until REAL)")
+        db.execute("CREATE TABLE IF NOT EXISTS spent (key TEXT, time REAL, amount REAL)")
+        db.execute("CREATE INDEX IF NOT EXISTS spent_key ON spent (key, time)")
         db.close()
 
     def _open(self):
-        return sqlite3.connect(self.path, timeout=5)
+        return sqlite3.connect(self.path, timeout=5, isolation_level=None)
 
-    def add(self, key, now, until):
+    def use(self, now, once, spend=None):
         db = self._open()
         try:
-            with db:
-                db.execute("DELETE FROM used WHERE until < ?", (now,))
-                return (
-                    db.execute("INSERT OR IGNORE INTO used VALUES (?, ?)", (key, until)).rowcount
-                    == 1
-                )
+            db.execute("BEGIN IMMEDIATE")  # other processes wait here
+            db.execute("DELETE FROM used WHERE until < ?", (now,))
+            for key, until in once.items():
+                if db.execute("SELECT 1 FROM used WHERE key = ?", (key,)).fetchone():
+                    return "replay"
+                db.execute("INSERT INTO used VALUES (?, ?)", (key, until))
+            if spend:
+                key, amount, most, period = spend
+                db.execute("DELETE FROM spent WHERE key = ? AND time <= ?", (key, now - period))
+                find = "SELECT COALESCE(SUM(amount), 0) FROM spent WHERE key = ?"
+                if not db.execute(find, (key,)).fetchone()[0] + amount <= most:
+                    return "total"
+                db.execute("INSERT INTO spent VALUES (?, ?, ?)", (key, now, amount))
+            db.execute("COMMIT")
+            return "ok"
         finally:
-            db.close()
+            db.close()  # without COMMIT, nothing above is kept
+
+
+def filled(x):
+    """True if there is something to read: not empty, blank, or made of invisible characters."""
+    if isinstance(x, str):
+        return any(c.isprintable() and not c.isspace() for c in x)
+    if isinstance(x, (dict, list)):
+        return bool(x) and all(map(filled, x.values() if isinstance(x, dict) else x))
+    return x is not None
 
 
 def used_key(*parts):
@@ -300,8 +356,13 @@ class Resource:
             if len(links) > MAX_LINKS:
                 return "malformed"
             L, q = lease["body"], req["body"]
+            known = lambda kind, body: set(body) <= FIELDS[kind]
+            if no("unknown field", not known("request", q)):
+                return "unknown field"
             if no("lease signature", not valid("lease", lease, self.org_key)):
                 return "lease signature"
+            if no("unknown field", not known("lease", L)):
+                return "unknown field"
             if no("organization", L["org"] != self.org or q["org"] != self.org):
                 return "organization"
             if no("server", q.get("to") != self.server):
@@ -316,6 +377,8 @@ class Resource:
                 signer = b["parent"] if replaced else holder
                 if no("link signature", b["parent"] != signer or not valid("link", l, signer)):
                     return "link signature"
+                if no("unknown field", not known("link", b)):
+                    return "unknown field"
                 if no("link time", clock > b["exp"]):
                     return "link time"
                 if no(
@@ -347,15 +410,19 @@ class Resource:
             by = L["guard"].get(q["power"])
             if no("order", by is not None and not self._ordered(order, by, L, q, holder, clock)):
                 return "order"
-            once = used_key("request", self.org, holder, q["nonce"])
-            if no("replay", not self.used.add(once, clock, clock + 4 * self.window)):
-                return "replay"
+            forget = clock + 4 * self.window
+            once = {used_key("request", self.org, holder, q["nonce"]): forget}
             if by is not None and "order" not in self.skip:
                 o = order["body"]
-                once = used_key("order", self.org, o["by"], o["nonce"])
-                if no("replay", not self.used.add(once, clock, o["exp"] + 4 * self.window)):
-                    return "replay"
-            return "ok"
+                once[used_key("order", self.org, o["by"], o["nonce"])] = o["exp"] + 4 * self.window
+            spend = None
+            if q["power"] in L["totals"]:
+                # counted under the agent's first key, so replacing the key does not start a new count
+                first = L["was"][0] if L["was"] else L["agent"]
+                key = used_key("total", self.org, first, q["power"])
+                spend = (key, q["amount"], *L["totals"][q["power"]])
+            got = self.used.use(clock, once, spend)
+            return got if no(got, got != "ok") else "ok"
         except sqlite3.Error:
             return "record unavailable"  # refuse when it cannot tell whether a request was used
         except (
@@ -375,7 +442,9 @@ class Resource:
             return False
         o = order["body"]
         return (
-            o["by"] in by
+            set(o) <= FIELDS["order"]
+            and filled(o["detail"])  # the approver must be able to see what is being approved
+            and o["by"] in by
             and o["by"] != holder
             and valid("order", order, o["by"])
             and (o["org"], o["epoch"], o["actor"]) == (self.org, L["epoch"], holder)

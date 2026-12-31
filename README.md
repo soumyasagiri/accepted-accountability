@@ -40,7 +40,7 @@ Maya, Sam, and the 200 helpers are a simulation. The first two designs are simpl
 
 1. **Stop.** When the owner changes, the agent's old access runs out, within 70 seconds in the test setup. A short list of urgent tasks can continue until a fixed time.
 2. **Show.** The new owner sees the agent's powers and a list of its helpers.
-3. **Approve.** The new owner accepts each power separately, with a limit, such as "pay suppliers, up to $1,000".
+3. **Approve.** The new owner accepts each power separately, with a limit for each use, such as "pay suppliers, up to $1,000 at a time". An optional total covers all uses together.
 4. **Resume.** Helpers on the list work again with the keys they already have. The others stay blocked.
 5. **Check.** Each service verifies this itself on each request, even when it cannot reach the main system.
 
@@ -60,11 +60,12 @@ These people are made up. They show who would meet this problem at work, and whi
 
 ## Optional controls
 
-The owner chooses the first three when accepting an agent. Reports are always on. The company running the system sets up the last two. Each narrows a gap in the basic protocol, and each has a limit.
+The owner chooses the first four when accepting an agent. Reports are always on. The company running the system sets up the last two. Each narrows a gap in the basic protocol, and each has a limit.
 
 | Gap | Control | What still remains |
 |---|---|---|
-| A blocked helper asks an approved one to act for it | **Orders.** The owner names people or services who must sign each use of a risky power. The order fixes the agent, power, amount, and details, and works once | Powers without this rule, and an approver who is tricked |
+| Many payments, each within the limit | **Totals.** The owner sets the most that may be used in a period, such as $5,000 a day, counted across the agent and all its helpers | Services must share one record. If it cannot be reached, those powers stop |
+| A blocked helper asks an approved one to act for it | **Orders.** The owner names people or services who must sign each use of a risky power. The order fixes the agent, power, amount, and details, and works once. Blank details are refused | Powers without this rule, and an approver who is tricked |
 | Access should end at once, not within 70 seconds | **Live powers.** Services confirm these with the registry on every use | Live powers stop working if the registry cannot be reached |
 | The previous owner kept a copy of the agent's key | **Key replacement.** The agent gets a new key. Helpers the owner was shown keep working, and the old key can no longer act or delegate | Copies of a helper's own key. Give that helper a new delegation instead |
 | Unlisted helpers | **Reports.** When an unlisted helper tries an old delegation, it is blocked and recorded for the owner | Helpers that never try |
@@ -87,13 +88,13 @@ The owner chooses the first three when accepting an agent. Reports are always on
 | Disclosed helpers can resume | Proved in Coq; tested |
 | Predictable epochs would be unsafe | Proved in Coq |
 | Signed requests, replay protection, continuity list, one-write company sale | Tested only |
-| Orders, live powers, key replacement, reports, shared record, signed changes | Tested only |
+| Totals, orders, live powers, key replacement, reports, shared record, signed changes | Tested only |
 | The Python code matches the proved model | Not proved |
 
 Results from the latest version, which you can repeat with the commands below:
 
-- **Tests:** all 34 pass.
-- **Deliberate breaks:** the code was broken in 32 ways, one at a time, and the tests noticed all 32.
+- **Tests:** all 42 pass.
+- **Deliberate breaks:** the code was broken in 50 ways, one at a time, and the tests noticed all 50.
 - **Altered messages:** none of 400,000 randomly altered messages was accepted.
 - **Handover:** the 160 helpers on the list came back, and the 40 missing from it stayed blocked.
 - **Old access:** it ended within 69.99 seconds at most in 2,000 trials, against a limit of 70.
@@ -110,7 +111,7 @@ Python 3 is required.
     python3 model.py
     python3 stress.py
 
-The first command runs 14 attacks, then removes each defense in turn and confirms that its attack succeeds. It also tests the optional controls. The second repeats the measurements in the paper. The third checks a simplified version of the rule on every sequence of up to five events. The fourth sends the altered messages and makes the deliberate breaks.
+The first command runs 16 attacks, then removes each defense in turn and confirms that its attack succeeds. It also tests the optional controls. The second repeats the measurements in the paper. The third checks a simplified version of the rule on every sequence of up to five events. The fourth sends the altered messages and makes the deliberate breaks.
 
 To check the proofs, install Coq 8.18, go to `proofs/`, and run `coqc Accountability.v`.
 

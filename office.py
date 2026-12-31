@@ -73,7 +73,7 @@ class Office:
         else:
             no(True, "unknown action")
         once = used_key("command", cmd["org"], cmd["nonce"])
-        no(not self.used.add(once, clock, clock + 4 * self.window), "already used")
+        no(self.used.use(clock, {once: clock + 4 * self.window}) != "ok", "already used")
 
 
 def json_copy(x):

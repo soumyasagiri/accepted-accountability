@@ -46,66 +46,124 @@ def altered(count, others):
 
 # file, original code, broken code
 BREAKS = [
-    ("protocol.py", a, b)
-    for a, b in [
-        ('o["by"] in by', "True"),
-        ('and o["by"] != holder', ""),
-        ('and valid("order", order, o["by"])', ""),
-        (
-            '(o["org"], o["epoch"], o["actor"]) == (self.org, L["epoch"], holder)',
-            'o["org"] == self.org and o["actor"] == holder',
-        ),
-        (
-            '(o["org"], o["epoch"], o["actor"]) == (self.org, L["epoch"], holder)',
-            'o["org"] == self.org and o["epoch"] == L["epoch"]',
-        ),
-        ('(o["power"], o["detail"]) == (q["power"], q.get("detail"))', 'o["power"] == q["power"]'),
-        (
-            '(o["power"], o["detail"]) == (q["power"], q.get("detail"))',
-            'o["detail"] == q.get("detail")',
-        ),
-        ('and q["amount"] <= o["most"]', ""),
-        ('and clock <= o["exp"] <= clock + MAX_ORDER', 'and clock <= o["exp"]'),
-        ('and clock <= o["exp"] <= clock + MAX_ORDER', 'and o["exp"] <= clock + MAX_ORDER'),
-        ('and p not in r["guard"]', ""),
-        (
-            '(replaced or b["epochs"].get(self.org) != L["epoch"])',
-            'b["epochs"].get(self.org) != L["epoch"]',
-        ),
-        ('if now["epoch"] != L["epoch"]:', "if False:"),
-        ('if q["amount"] > now["powers"].get(q["power"], -1):', "if False:"),
-        ('was=r["was"] + [agent]', "was=[agent]"),
-        ("new_key is not None and new_key in self.agents", "False"),
-        ("return {k: l for k, l in found.items() if leaf(l) not in shown}", "return found"),
-        ('q.get("to") != self.server', "False"),
-        ('return "record unavailable"', 'return "ok"'),
-        ("INSERT OR IGNORE", "INSERT OR REPLACE"),
-        (
-            "if not isinstance(path, list) or len(path) > MAX_PATH:",
-            "if not isinstance(path, list):",
-        ),
-        ('if r["party"] is not None:', "if False:"),
-    ]
-] + [
-    ("office.py", a, b)
-    for a, b in [
-        ('- {args.get("party")}', ""),
-        ("< self.need", "< 1"),
-        ('no(args["party"] not in signers, "the owner must sign")', ""),
-        (
-            'no(args["epoch"] != self.registry.epoch(args["agent"]), "the owner has changed since")',
-            "",
-        ),
-        ('no(not abs(clock - cmd["time"]) <= self.window, "command is too old or too new")', ""),
-        ('no(not self.used.add(once, clock, clock + 4 * self.window), "already used")', ""),
-        ('no(cmd["org"] != self.registry.name, "wrong organization")', ""),
-        ('no(True, "unknown action")', ""),
-        ('if entry["previous"] != last:', "if False:"),
-        (
-            'no(action == "enroll" and args["agent"] in self.registry.agents, "already enrolled")',
-            "",
-        ),
-    ]
+    ("protocol.py", 'o["by"] in by', "True"),
+    ("protocol.py", 'and o["by"] != holder', ""),
+    ("protocol.py", 'and valid("order", order, o["by"])', ""),
+    (
+        "protocol.py",
+        '(o["org"], o["epoch"], o["actor"]) == (self.org, L["epoch"], holder)',
+        'o["org"] == self.org and o["actor"] == holder',
+    ),
+    (
+        "protocol.py",
+        '(o["org"], o["epoch"], o["actor"]) == (self.org, L["epoch"], holder)',
+        'o["org"] == self.org and o["epoch"] == L["epoch"]',
+    ),
+    (
+        "protocol.py",
+        '(o["power"], o["detail"]) == (q["power"], q.get("detail"))',
+        'o["power"] == q["power"]',
+    ),
+    (
+        "protocol.py",
+        '(o["power"], o["detail"]) == (q["power"], q.get("detail"))',
+        'o["detail"] == q.get("detail")',
+    ),
+    ("protocol.py", 'and q["amount"] <= o["most"]', ""),
+    ("protocol.py", 'and clock <= o["exp"] <= clock + MAX_ORDER', 'and clock <= o["exp"]'),
+    (
+        "protocol.py",
+        'and clock <= o["exp"] <= clock + MAX_ORDER',
+        'and o["exp"] <= clock + MAX_ORDER',
+    ),
+    ("protocol.py", 'and p not in r["guard"]', ""),
+    (
+        "protocol.py",
+        '(replaced or b["epochs"].get(self.org) != L["epoch"])',
+        'b["epochs"].get(self.org) != L["epoch"]',
+    ),
+    ("protocol.py", 'if now["epoch"] != L["epoch"]:', "if False:"),
+    ("protocol.py", 'if q["amount"] > now["powers"].get(q["power"], -1):', "if False:"),
+    ("protocol.py", 'was=r["was"] + [agent]', "was=[agent]"),
+    ("protocol.py", "new_key is not None and new_key in self.agents", "False"),
+    (
+        "protocol.py",
+        "return {k: l for k, l in found.items() if leaf(l) not in shown}",
+        "return found",
+    ),
+    ("protocol.py", 'q.get("to") != self.server', "False"),
+    ("protocol.py", 'return "record unavailable"', 'return "ok"'),
+    (
+        "protocol.py",
+        "if not isinstance(path, list) or len(path) > MAX_PATH:",
+        "if not isinstance(path, list):",
+    ),
+    ("protocol.py", 'if r["party"] is not None:', "if False:"),
+    ("office.py", '- {args.get("party")}', ""),
+    ("office.py", "< self.need", "< 1"),
+    ("office.py", 'no(args["party"] not in signers, "the owner must sign")', ""),
+    (
+        "office.py",
+        'no(args["epoch"] != self.registry.epoch(args["agent"]), "the owner has changed since")',
+        "",
+    ),
+    (
+        "office.py",
+        'no(not abs(clock - cmd["time"]) <= self.window, "command is too old or too new")',
+        "",
+    ),
+    ("office.py", 'no(cmd["org"] != self.registry.name, "wrong organization")', ""),
+    ("office.py", 'no(True, "unknown action")', ""),
+    ("office.py", 'if entry["previous"] != last:', "if False:"),
+    (
+        "office.py",
+        'no(action == "enroll" and args["agent"] in self.registry.agents, "already enrolled")',
+        "",
+    ),
+    ("protocol.py", 'and filled(o["detail"])', ""),
+    ("protocol.py", 'set(o) <= FIELDS["order"]', "True"),
+    ("protocol.py", 'not known("request", q)', "False"),
+    ("protocol.py", 'not known("lease", L)', "False"),
+    ("protocol.py", 'not known("link", b)', "False"),
+    ("protocol.py", 'first = L["was"][0] if L["was"] else L["agent"]', 'first = L["agent"]'),
+    ("protocol.py", "if t > now - period]", "if t >= now - period]"),
+    (
+        "protocol.py",
+        "for t, x in self.spent.get(key, []) if t > now - period",
+        "for t, x in self.spent.get(key, [])",
+    ),
+    ("protocol.py", "if not sum(x for _, x in past) + amount <= most:", "if not amount <= most:"),
+    ("protocol.py", "time <= ?", "time < ?"),
+    (
+        "protocol.py",
+        "DELETE FROM spent WHERE key = ? AND time <= ?",
+        "DELETE FROM spent WHERE key = ? AND time > ?",
+    ),
+    ("protocol.py", "fetchone()[0] + amount <= most", "fetchone()[0] <= most"),
+    ("protocol.py", 'db.execute("COMMIT")', "pass"),
+    ("protocol.py", "totals=dict(totals),  #", "totals={},  #"),
+    (
+        "protocol.py",
+        "return bool(x) and all(map(filled, x.values() if isinstance(x, dict) else x))",
+        "return bool(x)",
+    ),
+    ("protocol.py", "c.isprintable() and not c.isspace()", "not c.isspace()"),
+    ("protocol.py", "if any(k in self.used for k in once):", "if False:"),
+    (
+        "protocol.py",
+        'fetchone():\n                    return "replay"',
+        'fetchone() and False:\n                    return "replay"',
+    ),
+    (
+        "protocol.py",
+        'once[used_key("order", self.org, o["by"], o["nonce"])] = o["exp"] + 4 * self.window',
+        "pass",
+    ),
+    (
+        "office.py",
+        'no(self.used.use(clock, {once: clock + 4 * self.window}) != "ok", "already used")',
+        "",
+    ),
 ]
 
 

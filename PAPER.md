@@ -1,6 +1,6 @@
 # Delegrant: Selective Re-authorization of AI Agent Delegation Trees After a Change of Owner
 
-**Technical report, version 0.8.** Not peer reviewed. Versions up to 0.4 were titled *Accepted Accountability*. Code, tests, and data are in this repository.
+**Technical report, version 0.9.** Not peer reviewed. Versions up to 0.4 were titled *Accepted Accountability*. Code, tests, and data are in this repository.
 
 ## Abstract
 
@@ -42,7 +42,8 @@ The attacker may keep every old lease and link, run hidden helpers, replay and r
 2. each link is signed by the previous key and has not expired;
 3. each link either carries the lease's epoch or has a valid membership proof against *M*;
 4. *x* is no more than the smallest limit for *p* in the lease and every link;
-5. the final key signed this exact request, recently, and it has not been seen before.
+5. the final key signed this exact request, recently, and it has not been seen before;
+6. no message contains a field that the resource does not know. A resource cannot enforce a restriction that it does not understand.
 
 **Continuity.** Before a change, a short list of powers and links can be named to run until a fixed time. It cannot revive a stopped power or raise a limit.
 
@@ -50,9 +51,11 @@ The attacker may keep every old lease and link, run hidden helpers, replay and r
 
 ### Optional controls
 
-The accountable party chooses the first three at acceptance, and the signed lease carries the choice. The others are set up by the operator or always on. They are tested, not part of the Coq model.
+The accountable party chooses the first four at acceptance, and the signed lease carries the choice. The others are set up by the operator or always on. They are tested, not part of the Coq model.
 
-**Orders.** For a guarded power, the lease names a set of approver keys. A request also needs `Sign_approver(organization, epoch, acting agent, power, maximum, details, expiry, nonce)`, where the approver is not the acting agent. An order works once. This limits the confused deputy problem [11]: a blocked helper can still ask, but it cannot produce the order. Guarded powers cannot be put on a continuity list.
+**Totals.** The limit in rule 4 applies to each request, so an agent can repeat a request that is within it. A total sets the most that may be used in any period of length *W*, summed over the agent and all its helpers. The resource checks and records the amount in one step, together with replay protection. The count survives key replacement and a change of owner. It needs one record shared by every resource that accepts the power, so it cannot be enforced by resources that have no contact with each other.
+
+**Orders.** For a guarded power, the lease names a set of approver keys. A request also needs `Sign_approver(organization, epoch, acting agent, power, maximum, details, expiry, nonce)`, where the approver is not the acting agent. An order works once, and its details may not be blank. This limits the confused deputy problem [11]: a blocked helper can still ask, but it cannot produce the order. Guarded powers cannot be put on a continuity list.
 
 **Live powers.** For a live power, the resource also asks the registry for the current epoch and limit, and refuses if there is no answer. Such a power stops as soon as the registry records the change, and is unavailable during an outage. Theorem 5 says that a single power cannot have both properties, so the choice is made per power.
 
@@ -108,18 +111,19 @@ The first two are our own simplified comparison designs, not implementations of 
 
 | Helpers deep | New links | Old links, 1,000 disclosed |
 |---|---|---|
-| 1 | 0.35 ms, 1.0 kB | 0.36 ms, 1.8 kB |
-| 4 | 0.67 ms, 2.2 kB | 0.76 ms, 5.3 kB |
-| 8 | 1.19 ms, 3.9 kB | 1.29 ms, 9.9 kB |
+| 1 | 0.34 ms, 1.0 kB | 0.37 ms, 1.9 kB |
+| 4 | 0.67 ms, 2.3 kB | 0.72 ms, 5.3 kB |
+| 8 | 1.11 ms, 3.9 kB | 1.26 ms, 9.9 kB |
 
 **Sale.** One write took under 5 microseconds with 100, 1,000, and 10,000 agents, and left none with usable powers. This measures memory, not a replicated database.
 
-**Ablation.** Fourteen attacks are each refused for the expected reason. Removing any one check lets the matching attack succeed.
+**Ablation.** Sixteen attacks are each refused for the expected reason. Removing any one check lets the matching attack succeed.
 
 ## 6. Limitations
 
 - **Cooperating helpers.** A hidden helper can still ask a disclosed one to act for it, directly or by leaving instructions in a shared file, ticket, or record. Orders close this for guarded powers, unless the approver is also misled. Unguarded powers remain open.
 - **Simulation only.** The helpers in the evaluation are simulated. Nothing here measures how often the problem occurs in deployed systems.
+- **Repeated use.** Without a total, an accepted limit bounds each request and not their sum.
 - **Copied keys.** A copied agent key works until it is replaced, and copying cannot be detected. A copied helper key needs a new delegation.
 - **Disclosure is not understanding.** The manifest shows what the new owner was told, not that they read it.
 - **Work in progress.** Requests accepted before the change may finish later in other systems.

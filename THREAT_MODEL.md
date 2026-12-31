@@ -41,6 +41,9 @@ It uses STRIDE: spoofing, tampering, repudiation, information disclosure, denial
 | Denial of service | A flood of requests, or very large ones | None | **Not covered**, add rate and size limits |
 | Denial of service | A false ownership change stops agents | Two administrators must sign | Tested, if turned on |
 | Elevation of privilege | A helper raises its own limit | The smallest limit on the path applies | Tested, proved |
+| Elevation of privilege | Many requests, each within the limit, add up to a large amount | Totals over a period, shared by the agent and its helpers | Tested, if turned on |
+| Elevation of privilege | A request, lease, or link carries an extra field that no check looks at | Messages with unknown fields are refused | Tested |
+| Elevation of privilege | An approver signs an order without seeing who is paid | Orders with blank details are refused | Tested |
 | Elevation of privilege | An undisclosed helper uses an old delegation | New random epoch, and proof of membership in the accepted list | Tested, proved |
 | Elevation of privilege | A seller signs links for a future owner in advance | Epochs are random 128-bit values | Tested, proved |
 | Elevation of privilege | An agent that has an owner is assigned to someone else | `assign` refuses if an owner exists | Tested |
@@ -54,7 +57,8 @@ It uses STRIDE: spoofing, tampering, repudiation, information disclosure, denial
 
 ## Before using this design in a real system
 
-1. Turn on the optional controls: signed changes, the shared record, orders and live powers for anything risky, and key replacement.
+1. Turn on the optional controls: signed changes, the shared record, totals, orders and live powers for anything risky, and key replacement.
+   Services must act only on what the signed request says.
 2. Make `office.py` the only way to reach the registry, and give administrators strong sign-in.
 3. Keep signing keys in protected hardware, and plan how to replace them.
 4. Protect the online check for live powers with TLS, so that nobody can fake an answer.

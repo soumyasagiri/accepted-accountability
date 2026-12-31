@@ -67,6 +67,26 @@ class Orders(unittest.TestCase):
             self.assertEqual(self.pay(o), "order")
         self.assertEqual(self.pay({"body": None}), "malformed")
 
+    def test_details_must_be_filled_in(self):
+        for blank in (
+            None,
+            "",
+            "  \n",
+            "\u200b",
+            {},
+            [],
+            {"to": " "},
+            {"to": "acme", "bank": None},
+        ):
+            self.assertEqual(self.pay(self.order(detail=blank), detail=blank), "order")
+        full = {"to": "acme", "account": "1234"}
+        self.assertEqual(self.pay(self.order(detail=full), detail=full), "ok")
+        self.assertEqual(self.pay(self.order(detail="acme"), detail=full), "order")
+
+    def test_order_with_an_unknown_field_is_refused(self):
+        body = dict(self.order()["body"], note="also approve the next one")
+        self.assertEqual(self.pay(self.sam.sign("order", body)), "order")
+
     def test_acting_agent_cannot_order_for_itself_even_if_named(self):
         self.R.accept(self.a.id, "sam", {"pay": 1000}, [self.l1], guard={"pay": [self.kid.id]})
         self.L = self.R.issue(self.a.id, T)
@@ -161,6 +181,79 @@ class HiddenHelpers(unittest.TestCase):
         self.assertEqual(V.found, {})
 
 
+class Totals(unittest.TestCase):
+    def spend(self, V, L, key, amount, n, links=(), proofs=(), at=T):
+        q = request(key, "o", "pay", amount, n, at)
+        return V.check(L, list(links), list(proofs), q, at)
+
+    def test_total_is_shared_by_the_agent_and_its_helpers(self):
+        R, a, kid, _, _, l1, _ = setup(totals={"pay": [1500, 3600]})
+        V, L, P = Resource("o", R.key.id), R.issue(a.id, T), [R.proof(a.id, l1)]
+        self.assertEqual(self.spend(V, L, a, 1000, 1), "ok")
+        self.assertEqual(self.spend(V, L, kid, 501, 2, [l1], P), "total")
+        self.assertEqual(self.spend(V, L, kid, 500, 3, [l1], P), "ok")
+        self.assertEqual(self.spend(V, L, a, 1, 4), "total")
+        self.assertEqual(self.spend(V, L, a, 1001, 5), "power")
+
+    def test_limit_applies_to_any_period_of_that_length(self):
+        for used in (Memory(), Shared(os.path.join(tempfile.mkdtemp(), "u.db"))):
+            R, a, *_ = setup(totals={"pay": [1000, 3600]})
+            V = Resource("o", R.key.id, used=used)
+            go = lambda amount, n, at: self.spend(V, R.issue(a.id, at), a, amount, n, at=at)
+            self.assertEqual(go(600, 1, T), "ok")
+            self.assertEqual(go(400, 2, T + 3000), "ok")
+            self.assertEqual(go(1, 3, T + 3599), "total")
+            self.assertEqual(go(601, 4, T + 3600), "total")
+            self.assertEqual(go(600, 5, T + 3600), "ok")
+
+    def test_neither_a_new_key_nor_a_new_owner_starts_a_new_count(self):
+        limit, new = {"pay": [1000, 3600]}, Key()
+        R, a, *_ = setup(totals=limit)
+        V = Resource("o", R.key.id)
+        self.assertEqual(self.spend(V, R.issue(a.id, T), a, 1000, 1), "ok")
+        R.accept(a.id, "sam", {"pay": 1000}, new_key=new.id, totals=limit)
+        self.assertEqual(self.spend(V, R.issue(new.id, T), new, 1, 2), "total")
+        R.change_owner(new.id, "next", keep=({"pay": 1000}, (), T + 100))
+        self.assertEqual(self.spend(V, R.issue(new.id, T), new, 1, 3), "total")
+
+    def test_a_refused_request_uses_nothing_up(self):
+        sam = Key()
+        R, a, *_ = setup(guard={"pay": [sam.id]}, totals={"pay": [100, 60]})
+        V, L = Resource("o", R.key.id), R.issue(a.id, T)
+        o = order(sam, "o", R.epoch(a.id), a.id, "pay", 200, T + 60, "acme")
+        ask = lambda amount, n: request(a, "o", "pay", amount, n, T, detail="acme")
+        self.assertEqual(V.check(L, [], [], ask(101, 1), T, o), "total")
+        self.assertEqual(V.check(L, [], [], ask(100, 1), T, o), "ok")
+        self.assertEqual(V.check(L, [], [], ask(1, 2), T, o), "replay")
+
+    def test_parallel_requests_cannot_exceed_the_total(self):
+        with tempfile.TemporaryDirectory() as d:
+            R, a, *_ = setup(totals={"pay": [500, 3600]})
+            L, path = R.issue(a.id, T), os.path.join(d, "u.db")
+            for stores in ([Memory()] * 20, [Shared(path) for _ in range(20)]):
+                got, gate = [], threading.Barrier(20)
+
+                def go(n):
+                    V = Resource("o", R.key.id, used=stores[n])
+                    gate.wait()
+                    got.append(self.spend(V, L, a, 100, n))
+
+                ts = [threading.Thread(target=go, args=(n,)) for n in range(20)]
+                [t.start() for t in ts], [t.join() for t in ts]
+                self.assertEqual((got.count("ok"), got.count("total")), (5, 15))
+
+
+class UnknownFields(unittest.TestCase):
+    def test_every_message_type_is_strict(self):
+        R, a, kid, _, _, l1, _ = setup()
+        V, L, q = Resource("o", R.key.id), R.issue(a.id, T), request(a, "o", "read", 1, 1, T)
+        lease = R.key.sign("lease", dict(L["body"], only_on="weekdays"))
+        self.assertEqual(V.check(lease, [], [], q, T), "unknown field")
+        link = a.sign("link", dict(l1["body"], only_on="weekdays"))
+        q = request(kid, "o", "read", 1, 2, T)
+        self.assertEqual(V.check(L, [link], [None], q, T), "unknown field")
+
+
 class SharedRecord(unittest.TestCase):
     def test_request_works_once_across_servers_and_restarts(self):
         R, a, *_ = setup()
@@ -180,7 +273,7 @@ class SharedRecord(unittest.TestCase):
 
                 def go():
                     gate.wait()
-                    wins.append(store.add("same", T, T + 9))
+                    wins.append(store.use(T, {"same": T + 9}) == "ok")
 
                 ts = [threading.Thread(target=go) for _ in range(16)]
                 [t.start() for t in ts], [t.join() for t in ts]
@@ -287,8 +380,8 @@ class RandomDamage(unittest.TestCase):
         L, P = R.issue(a.id, T), [R.proof(a.id, l1)]
         junk = [None, 1, -1, 10**400, float("nan"), "", "x", [], {}, True, b"x"]
         for n in range(3000):
-            q = request(kid, "o", "pay", 5, n, T)
-            good = [L, [l1], P, q, order(sam, "o", R.epoch(a.id), kid.id, "pay", 5, T + 9)]
+            q = request(kid, "o", "pay", 5, n, T, detail="acme")
+            good = [L, [l1], P, q, order(sam, "o", R.epoch(a.id), kid.id, "pay", 5, T + 9, "acme")]
             bad, spots = copy.deepcopy(good), []
 
             def walk(x):

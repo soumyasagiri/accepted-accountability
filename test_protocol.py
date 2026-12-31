@@ -77,6 +77,12 @@ def attacks(skip=()):
     go("server", V, L, [], [], request(a, "buyer", "read", 1, "s", T, to="other server"))
     R.accept(a.id, "maya", {"pay": 50000}, guard={"pay": [evil.id]})
     go("order", V, R.issue(a.id, T), [], [], rq(a, "pay", 5, nonce="o"))
+    R.accept(a.id, "maya", {"pay": 100}, totals={"pay": [150, 3600]})
+    capped = R.issue(a.id, T)
+    V.check(capped, [], [], rq(a, "pay", 100, nonce="first"), T)
+    go("total", V, capped, [], [], rq(a, "pay", 100, nonce="second"))
+    extra = dict(rq(a, nonce="extra")["body"], second_account="attacker")
+    go("unknown field", V, L, [], [], a.sign("request", extra))
     R.accept(a.id, "maya", {"pay": 50000}, live=["pay"])
     live = R.issue(a.id, T)
     V.ask = R.current
