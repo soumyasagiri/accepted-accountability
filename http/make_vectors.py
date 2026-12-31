@@ -99,7 +99,7 @@ def req(chain, key, L, ev=None, body=BODY, order=None, jti="p1", signed=None, me
     c.update(d)
     h = {
         "Authorization": "DPoP " + chain[-1],
-        "WIMSE-Delegation-Chain": ", ".join(chain),
+        "WIMSE-Delegation-Chain": b64(canon(chain).encode()),
         "DPoP": key.sign("dpop+jwt", c, jwk=key.jwk),
     }
     if L:
@@ -221,6 +221,13 @@ case(
     0,
     "",
 )
+case(
+    "DG-P11",
+    "Closed lease; a helper registered after the change",
+    req([ROOT, new], K["unlisted"], lease(listed=LISTED + [new], closed=True), [evidence(LISTED + [new], new)]),
+    200,
+    "ok",
+)
 # refused: lease
 case("DG-N01", "No lease", help_(None), 401, "lease_required")
 case(
@@ -266,6 +273,13 @@ case(
     403,
     "agent_mismatch",
 )
+case(
+    "DG-N08",
+    'Lease with a "closed" member that is not true',
+    help_(lease(closed=False)),
+    401,
+    "lease_invalid",
+)
 # refused: disclosure
 hid = [ROOT, HIDDEN]
 case("DG-N10", "A helper the new owner was not shown", req(hid, K["unlisted"], lease()), 403, "undisclosed")
@@ -309,6 +323,13 @@ case(
     "DG-N18",
     "The replaced key signs a new delegation using the current epoch",
     req([ROOT, late], K["thief"], lease(**rekey)),
+    403,
+    "undisclosed",
+)
+case(
+    "DG-N19",
+    "Closed lease; a helper made after the change but never registered",
+    req([ROOT, new], K["unlisted"], lease(closed=True)),
     403,
     "undisclosed",
 )
@@ -498,6 +519,10 @@ case(
     400,
     "malformed",
 )
+
+twice = help_(lease())
+twice["headers"]["WIMSE-Delegation-Chain"] = b64(canon([ROOT, SHOWN, SHOWN]).encode())
+case("DG-N72", "Chain that repeats a token", twice, 400, "malformed")
 
 if __name__ == "__main__":
     here = os.path.dirname(os.path.abspath(__file__))

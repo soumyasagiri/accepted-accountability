@@ -51,13 +51,15 @@ const blank = (x) => x == null || (typeof x === "string" ? x.trim() === "" : typ
 const attempt = (s, r, f) => { try { return f(); } catch (e) { if (e.deny) throw e; deny(s, r); } };
 
 function decide(q, cfg, now, used, spent, statusToken) {
-  const h = q.headers, chain = h["WIMSE-Delegation-Chain"].split(",").map((s) => s.trim());
+  const h = q.headers, chain = JSON.parse(dec(h["WIMSE-Delegation-Chain"]));
+  if (!Array.isArray(chain) || !chain.length || chain.length > 32 || chain.some((t) => typeof t !== "string")
+    || new Set(chain).size !== chain.length) throw Error("chain");
   if (!h["Delegrant-Lease"]) deny(401, "lease_required");
   // 1
   const L = attempt(401, "lease_invalid", () => {
     const l = open(h["Delegrant-Lease"], "delegrant-lease+jwt", own(cfg.registries, read(h["Delegrant-Lease"]).body.iss));
-    const known = ["epoch", "manifest", "former", "guard", "live", "totals", "status_uri"];
-    if (!l.dgr.epoch || !l.dgr.manifest || Object.keys(l.dgr).some((k) => !known.includes(k))) throw Error("dgr");
+    const known = ["epoch", "manifest", "former", "guard", "live", "totals", "status_uri", "closed"];
+    if (!l.dgr.epoch || !eq(Object.keys(l.dgr.manifest).sort(), ["root", "size"]) || Object.keys(l.dgr).some((k) => !known.includes(k)) || ("closed" in l.dgr && l.dgr.closed !== true)) throw Error("dgr");
     return l;
   });
   const G = L.dgr;
@@ -87,7 +89,7 @@ function decide(q, cfg, now, used, spent, statusToken) {
   const ev = h["Delegrant-Evidence"] ? JSON.parse(dec(h["Delegrant-Evidence"])) : Array(chain.length - 1).fill(null);
   if (!Array.isArray(ev) || ev.length !== chain.length - 1) throw Error("evidence");
   C.slice(1).forEach((c, i) => {
-    const fresh = own(c.dgr_epoch, L.iss) === G.epoch && !(former && i === 0);
+    const fresh = own(c.dgr_epoch, L.iss) === G.epoch && !G.closed && !(former && i === 0);
     if (!fresh && !included(chain[i + 1], ev[i], G.manifest)) deny(403, "undisclosed");
   });
   // 5

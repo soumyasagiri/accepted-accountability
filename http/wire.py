@@ -12,7 +12,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey,
 
 POWER = "delegrant_power"
 MAX_LEASE, MAX_ORDER, MAX_PROOF_AGE, MAX_CHAIN, MAX_PATH, SKEW = 3600, 86400, 60, 32, 64, 5
-LEASE_MEMBERS = {"epoch", "manifest", "former", "guard", "live", "totals", "status_uri"}
+LEASE_MEMBERS = {"epoch", "manifest", "former", "guard", "live", "totals", "status_uri", "closed"}
 
 
 class Deny(Exception):
@@ -239,8 +239,9 @@ def check(req, cfg, now, used=None, spent=None, status=None):
 def _check(req, cfg, now, used, spent, status):
     h = req["headers"]
     need("Delegrant-Lease" in h, 401, "lease_required")
-    chain = [t.strip() for t in h["WIMSE-Delegation-Chain"].split(",")]
-    need(1 <= len(chain) <= MAX_CHAIN, 400, "malformed")
+    chain = parse(unb64(h["WIMSE-Delegation-Chain"]))
+    ok = isinstance(chain, list) and 1 <= len(chain) <= MAX_CHAIN and all(isinstance(t, str) for t in chain)
+    need(ok and len(set(chain)) == len(chain), 400, "malformed")
 
     # 1. lease
     try:
@@ -248,8 +249,11 @@ def _check(req, cfg, now, used, spent, status):
         L = verified(h["Delegrant-Lease"], "delegrant-lease+jwt", cfg["registries"][issuer])
     except (InvalidSignature, ValueError, KeyError, TypeError, AttributeError, RecursionError):
         raise Deny(401, "lease_invalid") from None
-    G = L["dgr"]
-    need(set(G) <= LEASE_MEMBERS and {"epoch", "manifest"} <= set(G), 401, "lease_invalid")
+    G = L.get("dgr")
+    ok = isinstance(G, dict) and set(G) <= LEASE_MEMBERS and {"epoch", "manifest"} <= set(G) and G["epoch"]
+    ok = ok and isinstance(G["manifest"], dict) and {"root", "size"} == set(G["manifest"])
+    need(ok, 401, "lease_invalid")
+    need(G.get("closed", True) is True, 401, "lease_invalid")
     need(L["aud"] == cfg["audience"], 401, "lease_audience")
     need(L["exp"] - L["iat"] <= MAX_LEASE, 401, "lease_invalid")
     need(L["nbf"] - SKEW <= now < L["exp"], 401, "lease_expired")
@@ -271,12 +275,12 @@ def _check(req, cfg, now, used, spent, status):
     former = root in G.get("former", []) and len(chain) > 1
     need(C[0]["client_id"] == L["sub"] and (root == L["cnf"]["jkt"] or former), 403, "agent_mismatch")
 
-    # 4. every delegation is new, or was shown to the owner
+    # 4. every delegation is new, or is in the manifest; if the lease is closed, only the manifest counts
     ev = parse(unb64(h["Delegrant-Evidence"])) if "Delegrant-Evidence" in h else [None] * (len(chain) - 1)
     need(isinstance(ev, list) and len(ev) == len(chain) - 1, 400, "malformed")
     for i, c in enumerate(C[1:]):
         epochs = c.get("dgr_epoch", {})
-        fresh = epochs.get(L["iss"]) == G["epoch"] and not (former and i == 0)
+        fresh = epochs.get(L["iss"]) == G["epoch"] and "closed" not in G and not (former and i == 0)
         need(fresh or included(chain[i + 1], ev[i], G["manifest"]), 403, "undisclosed")
 
     # 5. the action, taken from the request
