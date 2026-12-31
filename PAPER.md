@@ -1,6 +1,6 @@
 # Delegrant: Selective Re-authorization of AI Agent Delegation Trees After a Change of Owner
 
-**Technical report, version 0.6.** Not peer reviewed. Versions up to 0.4 were titled *Accepted Accountability*. Code, tests, and data are in this repository.
+**Technical report, version 0.7.** Not peer reviewed. Versions up to 0.4 were titled *Accepted Accountability*. Code, tests, and data are in this repository.
 
 ## Abstract
 
@@ -107,6 +107,8 @@ The first two are our own simplified comparison designs, not implementations of 
 - **Trust in registries.** A compromised registry can issue any lease for its own organization.
 - **Privacy.** Membership proofs reveal the approximate number of disclosed links.
 - **Gap between proof and code.** The proofs cover a model, not `protocol.py` itself. They leave out signed requests, replay protection, the continuity list, and the single-write company sale, which are covered by tests only.
+- **Replay across servers.** Each verifier remembers recent requests in its own memory. The same request can succeed once on each server, or again after a restart, until it is about 30 seconds old. Deployments with several servers need a shared record of recent requests.
+- **Access to the registry.** The code does not authenticate who calls the registry. Anyone who can call it can change an owner, so a deployment must add sign-in, authorization, and an audit log. `THREAT_MODEL.md` lists these and other threats.
 - **Maturity.** This is single-process research code. It has had no independent security review.
 
 ## 7. Related work

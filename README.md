@@ -63,6 +63,7 @@ These people are made up. They show who would meet this problem at work, and whi
 - It does not discover hidden agents. It stops their old keys from working.
 - It does not stop a hidden agent from asking an approved one to act for it.
 - It cannot shut everything down instantly if services must also keep working through an outage. No offline design can; `PAPER.md` proves it.
+- It does not control who may call the registry, and it remembers recent requests on one server only. A deployment must add both; see `THREAT_MODEL.md`.
 - It does not help if the previous owner kept a copy of an agent's private key. That key must be replaced.
 
 ## What has been checked
@@ -94,6 +95,7 @@ To check the proofs, install Coq 8.18, go to `proofs/`, and run `coqc Accountabi
 - `demo.html`: source of the [live demo](https://soumyasagiri.github.io/non-human-identity-delegation/)
 - `handover.png`: the diagram above
 - `PAPER.md`: protocol, theorems, measurements, limitations, related work
+- `THREAT_MODEL.md`: threats, defenses, tests, and what a deployment must add
 - `protocol.py`: reference implementation
 - `proofs/`: Coq model and proofs
 - `draft/`: latest version of the individual Internet-Draft, not an adopted standard. Earlier versions are on the IETF site.

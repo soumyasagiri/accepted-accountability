@@ -1,5 +1,17 @@
 import unittest
-from protocol import H, Key, Registry, Resource, delegate, included, prove, request, root, tree
+from protocol import (
+    MAX_LINKS,
+    H,
+    Key,
+    Registry,
+    Resource,
+    delegate,
+    included,
+    prove,
+    request,
+    root,
+    tree,
+)
 
 
 def world(skip=()):
@@ -164,6 +176,36 @@ class T(unittest.TestCase):
             VS.check(L, [], [], request(ks[0], "seller", "read", 1, "z", t), t), "lease signature"
         )
 
+    def test_hostile_input_is_refused_without_crashing(self):
+        R, a, kid, hid, l1, l2, V = world()
+        t = 1000
+        L, q = R.issue(a.id, t), request(a, "buyer", "read", 1, "h", t)
+        deep = here = {}
+        for _ in range(100000):
+            here["x"] = {}
+            here = here["x"]
+        forged = {"body": dict(L["body"], x=deep), "sig": L["sig"]}
+        self.assertEqual(V.check(forged, [], [], q, t), "lease signature")
+        huge = request(a, "buyer", "read", 1, "big", 10**400)
+        self.assertNotEqual(V.check(L, [], [], huge, t + 0.5), "ok")
+        for junk in (None, [], "x", 1, {}, {"body": None, "sig": None}):
+            self.assertNotEqual(V.check(junk, [], [], q, t), "ok")
+            self.assertNotEqual(V.check(L, [junk], [None], q, t), "ok")
+            self.assertNotEqual(V.check(L, [], [], junk, t), "ok")
+        many = V.check(L, [l1] * (MAX_LINKS + 1), [None] * (MAX_LINKS + 1), q, t)
+        self.assertEqual(many, "malformed")
+        self.assertEqual(V.check(L, [], [], q, t), "ok")
+
+    def test_not_a_number_is_never_signed(self):
+        for bad in (float("nan"), float("inf")):
+            with self.assertRaises(ValueError):
+                request(Key(), "buyer", "read", 1, "n", bad)
+
+    def test_assign_cannot_replace_an_owner(self):
+        R, a, *_ = world()
+        with self.assertRaises(PermissionError):
+            R.assign(a.id, "mallory")
+
     def test_merkle_all_sizes(self):
         for n in range(1, 70):
             xs = [H(bytes([i])) for i in range(n)]
@@ -172,6 +214,10 @@ class T(unittest.TestCase):
                 self.assertTrue(included(x, prove(r, x), root(r)))
             self.assertIsNone(prove(r, H(b"no")))
             self.assertFalse(included(H(b"no"), prove(r, xs[0]), root(r)))
+        path = prove(r, xs[0])
+        self.assertFalse(included(xs[0], [["x", path[0][1]]] + path[1:], root(r)))
+        self.assertFalse(included(xs[0], path * 20, root(r)))
+        self.assertFalse(included(xs[0], {}, xs[0].hex()))
         self.assertFalse(included(H(b"x"), [], ""))
 
 

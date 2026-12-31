@@ -1,6 +1,6 @@
 # Security
 
-This is research code. Do not use it to protect real systems.
+This is research code. Do not use it to protect real systems. `THREAT_MODEL.md` lists the known gaps.
 
 Because nothing depends on it in production, design flaws can be reported in public. Please open an issue.
 

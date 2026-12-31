@@ -14,11 +14,12 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
     Ed25519PublicKey as Pub,
 )
 
+MAX_LINKS, MAX_PATH = 32, 64  # bound the work a single request can cause
+
 
 def enc(kind, body):
-    return json.dumps(
-        [kind, body], sort_keys=True, separators=(",", ":")
-    ).encode()  # kind separates message types
+    # kind separates message types; NaN and infinity are refused because every comparison with NaN is false
+    return json.dumps([kind, body], sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
 
 
 def H(b):
@@ -40,7 +41,7 @@ def valid(kind, msg, signer):
             bytes.fromhex(msg["sig"]), enc(kind, msg["body"])
         )
         return True
-    except (InvalidSignature, ValueError, KeyError, TypeError):
+    except (InvalidSignature, ValueError, KeyError, TypeError, RecursionError):
         return False
 
 
@@ -78,9 +79,13 @@ def prove(rows, x):
 
 
 def included(x, path, want):
-    for side, h in path or []:
+    if not isinstance(path, list) or len(path) > MAX_PATH:
+        return False
+    for side, h in path:
+        if side not in ("L", "R"):
+            return False
         x = node(bytes.fromhex(h), x) if side == "L" else node(x, bytes.fromhex(h))
-    return path is not None and want != "" and x.hex() == want
+    return want != "" and x.hex() == want
 
 
 def fresh():
@@ -140,7 +145,8 @@ class Registry:
 
     def assign(self, agent, party):
         r = self._now(agent)
-        assert r["party"] is None
+        if r["party"] is not None:
+            raise PermissionError("this agent already has an accountable party")
         r["party"] = party
 
     def accept(self, agent, party, powers, disclosed=()):
@@ -198,6 +204,8 @@ class Resource:
         """Returns 'ok' or the reason for refusal. `skip` turns off one check, for testing that the tests notice."""
         no = lambda name, bad: bad and name not in self.skip
         try:
+            if len(links) > MAX_LINKS:
+                return "malformed"
             L, q = lease["body"], req["body"]
             if no("lease signature", not valid("lease", lease, self.org_key)):
                 return "lease signature"
@@ -232,5 +240,13 @@ class Resource:
                 return "replay"
             self.seen[(holder, q["nonce"])] = clock
             return "ok"
-        except (KeyError, TypeError, IndexError, AttributeError, ValueError):
+        except (
+            KeyError,
+            TypeError,
+            IndexError,
+            AttributeError,
+            ValueError,
+            OverflowError,
+            RecursionError,
+        ):
             return "malformed"
