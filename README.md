@@ -6,9 +6,9 @@ This repository contains a protocol that enforces that rule, a paper, machine-ch
 
 ## Try the live demo
 
-**[Open the interactive demo](https://htmlpreview.github.io/?https://github.com/soumyasagiri/accepted-accountability/blob/main/demo.html)**. It runs in the browser, on a phone or a computer, with nothing to install. Change the owner, choose a handover policy, and open any agent key to see why it is allowed or denied.
+**[Open the interactive demo](https://soumyasagiri.github.io/accepted-accountability/)**. It runs in the browser, on a phone or a computer, with nothing to install. Change the owner, choose a handover policy, and open any agent key to see why it is allowed or denied.
 
-[![Agent access review demo: a table of agent keys with an allowed or denied decision for each, and the checks behind one decision](demo.png)](https://htmlpreview.github.io/?https://github.com/soumyasagiri/accepted-accountability/blob/main/demo.html)
+[![Agent access review demo: a table of agent keys with an allowed or denied decision for each, and the checks behind one decision](demo.png)](https://soumyasagiri.github.io/accepted-accountability/)
 
 The proposal is also published as an individual [Internet-Draft](https://datatracker.ietf.org/doc/draft-sagiri-agent-accepted-accountability/).
 
@@ -68,7 +68,7 @@ To check the proofs, install Coq 8.18, go to `proofs/`, and run `coqc Accountabi
 
 ## Contents
 
-- `demo.html`: source of the [live demo](https://htmlpreview.github.io/?https://github.com/soumyasagiri/accepted-accountability/blob/main/demo.html)
+- `demo.html`: source of the [live demo](https://soumyasagiri.github.io/accepted-accountability/)
 - `handover.png`: the diagram above
 - `PAPER.md`: protocol, theorems, measurements, limitations, related work
 - `protocol.py`: reference implementation
