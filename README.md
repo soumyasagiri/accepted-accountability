@@ -1,6 +1,6 @@
-# Non-Human Identity Delegation
+# Delegrant
 
-**Safe handover when an AI agent's owner changes.** Previously named Accepted Accountability.
+**Non-human identity delegation when an AI agent's owner changes.** The name joins *delegate* and *grant*: delegated powers stop, and the new owner grants them again. Previously named Accepted Accountability.
 
 **When an AI (artificial intelligence) agent changes hands, it should keep only the powers its new owner agreed to.**
 
@@ -14,13 +14,13 @@ This repository contains a protocol that enforces that rule, a paper, machine-ch
 
 An AI agent is one kind of non-human identity: an identity used by software rather than by a person.
 
-The proposal is also published as an individual [Internet-Draft](https://datatracker.ietf.org/doc/draft-sagiri-agent-accepted-accountability/).
+The proposal is also published as an individual [Internet-Draft, *Non-Human Identity Delegation*](https://datatracker.ietf.org/doc/draft-sagiri-agent-accepted-accountability/).
 
 ## The problem
 
 Maya builds an agent that can pay suppliers up to $50,000. It passes work to other agents. Then Maya leaves, and the system lists her manager, Sam, as the new owner.
 
-- Sam is now responsible for a $50,000 limit nobody showed him.
+- Sam is now responsible for a $50,000 limit that he was never shown.
 - Sam was told about some of the helper agents, but not all of them.
 - Every old key still works.
 
@@ -28,7 +28,7 @@ The same happens when a company is sold, with many more agents, and with a selle
 
 ## What the protocol does
 
-![Diagram: Maya leaves, the agent's powers stop, and Sam accepts powers and a list of 160 of its 200 helper agents. Approving the agent only: all 200 work again, including the 40 missing from the list. Re-approving every helper: none work until each is approved. Non-Human Identity Delegation: the 160 on the list work again and the other 40 stay blocked.](handover.png)
+![Diagram: Maya leaves, the agent's powers stop, and Sam accepts powers and a list of 160 of its 200 helper agents. Approving the agent only: all 200 work again, including the 40 missing from the list. Re-approving every helper: none work until each is approved. Delegrant: the 160 on the list work again and the other 40 stay blocked.](handover.png)
 
 Maya, Sam, and the 200 helpers are a simulation. The first two designs are simplified versions written for comparison; `PAPER.md` has the details.
 
@@ -38,6 +38,18 @@ Maya, Sam, and the 200 helpers are a simulation. The first two designs are simpl
 4. **Helpers the new owner was not shown stay blocked,** even at a service that is offline.
 
 Shutting down a group of agents within a time limit has been done before (see Related work in `PAPER.md`). The contribution here is the restart: bringing back only what the new owner was shown and accepted.
+
+## Who it is for
+
+These people are made up. They show who would meet this problem at work, and which part of the protocol applies to them.
+
+| Person | Situation | What the protocol gives them | What they still have to do |
+|---|---|---|---|
+| **Maya**, engineer who is leaving | On her last day, a payments agent she built is still running. | A place to name the few tasks that may keep running until a fixed time. | List the helper agents before she goes. The protocol cannot find ones she forgets. |
+| **Sam**, her manager and the new owner | He becomes responsible for an agent he did not build. | He accepts each power separately, and can set the payment limit at $1,000 instead of $50,000. | Read the list. A signature does not prove that he understood it. |
+| **Priya**, identity and access engineer | She has to end the old access without breaking work that Sam approved. | Helpers on Sam's list resume with the keys they already have. The others stay blocked. | Choose the lease length. A longer one survives longer outages but takes longer to shut off. |
+| **Luis**, runs the DNS (Domain Name System) service that agents update | His service must decide on each request, even when it cannot reach the identity system. | Each request carries what his service needs to check it locally. | Keep the service's clock accurate and run the check on every request. |
+| **Elena**, security lead at a company buying another | The seller's agents arrive with the sale, and the seller's list may be incomplete. | One change stops the powers of all the seller's agents, apart from any named to continue. Unlisted helpers cannot use their old delegations. | Replace any agent key the seller may have copied. |
 
 ## What it does not do
 

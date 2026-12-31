@@ -1,10 +1,10 @@
-# Non-Human Identity Delegation: Selective Re-authorization of AI Agent Delegation Trees After a Change of Owner
+# Delegrant: Selective Re-authorization of AI Agent Delegation Trees After a Change of Owner
 
-**Technical report, version 0.5.** Not peer reviewed. Versions up to 0.4 were titled *Accepted Accountability*. Code, tests, and data are in this repository.
+**Technical report, version 0.6.** Not peer reviewed. Versions up to 0.4 were titled *Accepted Accountability*. Code, tests, and data are in this repository.
 
 ## Abstract
 
-When the party answerable for an AI (artificial intelligence) agent changes, a new owner needs three things at once: old authority must end within a known time, helpers it was told about should resume without new keys, and helpers it was not told about must stay dead. Time-limited credentials provide the first. We show that two simple designs built on them each lose one of the other two, and present a protocol that provides all three. Each organization signs short leases that carry the powers its accountable party accepted and a hash commitment to the disclosed delegation links. Verification is offline. Under stated assumptions, stale authority ends within L + 2e for lease length L and clock error e, and no offline scheme that tolerates an outage of length T can guarantee less than T. The main safety theorems are machine-checked in Coq against an attacker who controls every agent. A Python implementation behaves as the theorems predict and checks a request in under 1.5 ms with eight levels of delegation.
+When the party answerable for an AI (artificial intelligence) agent changes, a new owner needs three things at once: old authority must end within a known time, helpers it was told about should resume without new keys, and helpers it was not told about must stay dead. Time-limited credentials provide the first. We show that two simple designs built on them each lose one of the other two, and present Delegrant, a protocol that provides all three. Each organization signs short leases that carry the powers its accountable party accepted and a hash commitment to the disclosed delegation links. Verification is offline. Under stated assumptions, stale authority ends within L + 2e for lease length L and clock error e, and no offline scheme that tolerates an outage of length T can guarantee less than T. The main safety theorems are machine-checked in Coq against an attacker who controls every agent. A Python implementation behaves as the theorems predict and checks a request in under 1.5 ms with eight levels of delegation.
 
 ## 1. Problem
 
@@ -81,7 +81,7 @@ Run on two processor cores in Python with Ed25519 signatures. `python3 experimen
 |---|---|---|
 | Lease carries powers only | 160 of 160 | **40 of 40** |
 | Lease also requires new links | **0 of 160** | 0 of 40 |
-| This protocol | 160 of 160 | 0 of 40 |
+| Delegrant | 160 of 160 | 0 of 40 |
 
 The first two are our own simplified comparison designs, not implementations of published systems.
 

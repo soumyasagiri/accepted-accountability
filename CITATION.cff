@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this work, please cite the Internet-Draft."
-title: "Non-Human Identity Delegation: Safe Handover When an AI Agent's Owner Changes"
+title: "Delegrant: Non-Human Identity Delegation When an AI Agent's Owner Changes"
 type: software
 authors:
   - family-names: Sagiri

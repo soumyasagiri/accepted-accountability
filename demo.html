@@ -23,13 +23,13 @@ td button{display:block;width:100%;text-align:left;background:none;border:0;padd
 .det{padding:4px 0 16px}.det p{font-weight:600;margin-bottom:8px}.det ol{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:6px}.det li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 12px;border-top:1px solid var(--line)}.det li:first-child{border:0}.det small{font-size:14px;color:var(--mute);grid-column:1/-1}
 td code{white-space:nowrap}@media(max-width:759px){table{table-layout:fixed}th:nth-child(2){width:78px}th:nth-child(3){width:106px}th,td{padding-inline:4px}.opt{grid-template-columns:3fr 3fr 4fr}.opt button{font-size:13px;padding:6px 3px}}footer{color:var(--mute);font-size:13px}@media(min-width:760px){th:nth-child(2){width:210px}th:nth-child(3){width:150px}}</style>
 <section class="tbl"><h2>Agent keys</h2><div aria-live="polite"><p id="say"></p><p id="sub"></p></div><table><thead><tr><th>Agent and key</th><th>Disclosed to Sam</th><th>Decision</th></tr></thead><tbody id="rows"></tbody></table></section>
-<footer><p>Sample data. This page simulates the access rules of the Non-Human Identity Delegation protocol. Signatures, clocks, and key expiry are in protocol.py. A hidden agent could still ask an approved agent to act for it.</p></footer>
+<footer><p>Sample data. This page simulates the access rules of the Delegrant protocol. Signatures, clocks, and key expiry are in protocol.py. A hidden agent could still ask an approved agent to act for it.</p></footer>
 </main><script>{
 const $=i=>document.getElementById(i),cash=n=>'$'+Number(n).toLocaleString('en-US');
 // id, name, key, parent, payment limit delegated by the parent, disclosed to the new owner
 const A=[['root','Payments agent','agk-7Q4M-X2RD',null,50000,1],['inv','Invoice processing','agk-9KTP-3WHN','root',900,1],['scan','Document scanning','agk-2VBC-8LFJ','inv',0,1],['match','Invoice matching','agk-6HRX-5YQA','inv',900,1],['bank','Bank transfers','agk-4NDW-7ZKE','root',50000,1],['wire','Wire payments','agk-8PJF-1MGT','bank',50000,0],['fx','Currency exchange','agk-3XSL-6CVB','bank',20000,0],['rep','Reporting','agk-5WYH-9RNQ','root',0,1],['chart','Chart generation','agk-1GKZ-4TDP','rep',0,1],['mail','Email handling','agk-7LAF-2JXM','root',0,1],['reply','Automatic replies','agk-6CEV-8BWS','mail',0,0],['sort','Email sorting','agk-9RMU-3HKY','mail',0,0]]
 .map(([id,n,k,p,cap,told])=>({id,n,k,p,cap,told})),by=Object.fromEntries(A.map(a=>[a.id,a]));
-const ST=['Before departure','Owner departs','New owner accepts'],MO=['Rename owner only','Revoke all helpers','Non-human identity delegation'];
+const ST=['Before departure','Owner departs','New owner accepts'],MO=['Rename owner only','Revoke all helpers','Delegrant'];
 let s={stage:1,mode:0,pick:'wire',act:'pay',amt:500,okread:true,okpay:true,lim:1000};
 const path=a=>a.p?[...path(by[a.p]),a]:[a];
 // Returns the ordered checks. r: 1 pass, 0 fail, null not performed. The first failure decides.

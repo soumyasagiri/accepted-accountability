@@ -1,4 +1,4 @@
-"""Non-Human Identity Delegation protocol: reference implementation. Research code, not for production.
+"""Delegrant protocol: reference implementation. Research code, not for production.
 
 A resource checks a request offline using one public key per organization and its own clock:
   Lease   signed by the resource's own organization: root agent, epoch, accepted powers, manifest root, expiry
