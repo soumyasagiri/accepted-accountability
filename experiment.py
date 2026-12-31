@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Soumya Sagiri
+# SPDX-License-Identifier: Apache-2.0
+# Source: https://github.com/soumyasagiri/non-human-identity-delegation
 """Experiments behind PAPER.md. Usage: python3 experiment.py"""
 
 import json, random, statistics as st, time

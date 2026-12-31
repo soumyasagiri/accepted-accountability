@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Soumya Sagiri
+# SPDX-License-Identifier: Apache-2.0
+# Source: https://github.com/soumyasagiri/non-human-identity-delegation
 """Delegrant protocol: reference implementation. Research code, not for production.
 
 A resource checks a request offline using one public key per organization and its own clock:

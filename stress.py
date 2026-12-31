@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Soumya Sagiri
+# SPDX-License-Identifier: Apache-2.0
+# Source: https://github.com/soumyasagiri/non-human-identity-delegation
 """Two harder checks. Usage: python3 stress.py
 
 1. Sends 400,000 randomly altered messages to a resource. None may be accepted.

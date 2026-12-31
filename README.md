@@ -143,6 +143,14 @@ Corrections and counterexamples are welcome. See `CONTRIBUTING.md`.
 
 AI tools were used to help develop the text, code, and proofs. The author is responsible for the content.
 
+## Credit and reuse
+
+Created by [Soumya Sagiri](https://github.com/soumyasagiri).
+
+You may use, change, and share this work under the Apache License 2.0. If you redistribute it or a modified version, the license requires you to keep the copyright and attribution notices, include the license, carry forward the attribution in [`NOTICE`](NOTICE), and mark the files you changed.
+
+If you use this in a product, paper, or talk, please cite it using [`CITATION.cff`](CITATION.cff).
+
 ## License
 
 Apache License 2.0. See `LICENSE`.

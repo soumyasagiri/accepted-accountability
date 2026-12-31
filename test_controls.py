@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Soumya Sagiri
+# SPDX-License-Identifier: Apache-2.0
+# Source: https://github.com/soumyasagiri/non-human-identity-delegation
 """Tests for the optional controls: orders, live powers, key replacement, shared records, and signed changes."""
 
 import copy, os, random, tempfile, threading, unittest

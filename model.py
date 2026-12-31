@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Soumya Sagiri
+# SPDX-License-Identifier: Apache-2.0
+# Source: https://github.com/soumyasagiri/non-human-identity-delegation
 """Delegrant: a small implementation checked against a separately written rule.
 
 Rule in plain words: when the party answerable for an agent changes, each power stops until the

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Soumya Sagiri
+# SPDX-License-Identifier: Apache-2.0
+# Source: https://github.com/soumyasagiri/non-human-identity-delegation
 """Access control for the registry. Research code, not for production.
 
 Every change is a signed command. Administrators approve ownership changes together, and only the
