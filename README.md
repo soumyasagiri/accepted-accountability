@@ -1,4 +1,6 @@
-# Accepted Accountability
+# Non-Human Identity Delegation
+
+**Safe handover when an AI agent's owner changes.** Previously named Accepted Accountability.
 
 **When an AI (artificial intelligence) agent changes hands, it should keep only the powers its new owner agreed to.**
 
@@ -6,9 +8,11 @@ This repository contains a protocol that enforces that rule, a paper, machine-ch
 
 ## Try the live demo
 
-**[Open the interactive demo](https://soumyasagiri.github.io/accepted-accountability/)**. It runs in the browser, on a phone or a computer, with nothing to install. Change the owner, choose a handover policy, and open any agent key to see why it is allowed or denied.
+**[Open the interactive demo](https://soumyasagiri.github.io/non-human-identity-delegation/)**. It runs in the browser, on a phone or a computer, with nothing to install. Change the owner, choose a handover policy, and open any agent key to see why it is allowed or denied.
 
-[![Agent access review demo: a table of agent keys with an allowed or denied decision for each, and the checks behind one decision](demo.png)](https://soumyasagiri.github.io/accepted-accountability/)
+[![Agent access review demo: a table of agent keys with an allowed or denied decision for each, and the checks behind one decision](demo.png)](https://soumyasagiri.github.io/non-human-identity-delegation/)
+
+An AI agent is one kind of non-human identity: an identity used by software rather than by a person.
 
 The proposal is also published as an individual [Internet-Draft](https://datatracker.ietf.org/doc/draft-sagiri-agent-accepted-accountability/).
 
@@ -24,7 +28,7 @@ The same happens when a company is sold, with many more agents, and with a selle
 
 ## What the protocol does
 
-![Diagram: Maya leaves, the agent's powers stop, and Sam accepts powers and a list of 160 of its 200 helper agents. Approving the agent only: all 200 work again, including the 40 missing from the list. Re-approving every helper: none work until each is approved. Accepted Accountability: the 160 on the list work again and the other 40 stay blocked.](handover.png)
+![Diagram: Maya leaves, the agent's powers stop, and Sam accepts powers and a list of 160 of its 200 helper agents. Approving the agent only: all 200 work again, including the 40 missing from the list. Re-approving every helper: none work until each is approved. Non-Human Identity Delegation: the 160 on the list work again and the other 40 stay blocked.](handover.png)
 
 Maya, Sam, and the 200 helpers are a simulation. The first two designs are simplified versions written for comparison; `PAPER.md` has the details.
 
@@ -68,7 +72,7 @@ To check the proofs, install Coq 8.18, go to `proofs/`, and run `coqc Accountabi
 
 ## Contents
 
-- `demo.html`: source of the [live demo](https://soumyasagiri.github.io/accepted-accountability/)
+- `demo.html`: source of the [live demo](https://soumyasagiri.github.io/non-human-identity-delegation/)
 - `handover.png`: the diagram above
 - `PAPER.md`: protocol, theorems, measurements, limitations, related work
 - `protocol.py`: reference implementation

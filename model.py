@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Accepted accountability: a small implementation checked against a separately written rule.
+"""Non-Human Identity Delegation: a small implementation checked against a separately written rule.
 
 Rule in plain words: when the party answerable for an agent changes, each power stops until the
 new party accepts it, except powers on a short continuity list that expires.

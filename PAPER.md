@@ -1,6 +1,6 @@
-# Accepted Accountability: Selective Re-authorization of AI Agent Delegation Trees After a Change of Owner
+# Non-Human Identity Delegation: Selective Re-authorization of AI Agent Delegation Trees After a Change of Owner
 
-**Technical report, version 0.4.** Not peer reviewed. Code, tests, and data are in this repository.
+**Technical report, version 0.5.** Not peer reviewed. Versions up to 0.4 were titled *Accepted Accountability*. Code, tests, and data are in this repository.
 
 ## Abstract
 
